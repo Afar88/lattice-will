@@ -13,10 +13,12 @@ RPC `https://soroban-testnet.stellar.org`.
 | Factory | [`CDC2NOCJRTTLJVYWPTSP6K22NKKIEFGCAU56ZGW35Q75OV7F4UXH2BUN`](https://stellar.expert/explorer/testnet/contract/CDC2NOCJRTTLJVYWPTSP6K22NKKIEFGCAU56ZGW35Q75OV7F4UXH2BUN) | [`50e1e199…`](https://stellar.expert/explorer/testnet/tx/50e1e1999609899fa10af83851037a5249440b40ed345d720dc0f61efc30507d) |
 | Vault Wasm hash (deployed per user by the factory) | `4a210cb6f013c4ad3e2ea9fd8ae26460a134f372d412bec702db09743657e94f` | [`d88f45ae…`](https://stellar.expert/explorer/testnet/tx/d88f45ae725aea1ea3071db2783dcbd5f1eee12636fe91ce40a78fd381b0aa83) |
 | Step 0 ML-DSA probe | [`CC5DNDJTU5PBSGJID2B2Z2OYYQZGA6LUM6Q62RSTRIS4VAMAHOHA6JX6`](https://stellar.expert/explorer/testnet/contract/CC5DNDJTU5PBSGJID2B2Z2OYYQZGA6LUM6Q62RSTRIS4VAMAHOHA6JX6) | [`5c83d993…`](https://stellar.expert/explorer/testnet/tx/5c83d9930fca1a728128408ea1621132c92536a4e1f61233113965de2bc3db9b) |
+| Bench probe (ML-DSA-65 vs Ed25519 verify, fee comparison) | [`CBZYPPH6NM6HMQUGZ23E64G332O76HLKCYYA6QE5KVPHTOM3Y4AN6ASC`](https://stellar.expert/explorer/testnet/contract/CBZYPPH6NM6HMQUGZ23E64G332O76HLKCYYA6QE5KVPHTOM3Y4AN6ASC) | [`d799a23c…`](https://stellar.expert/explorer/testnet/tx/d799a23cc761d69f9635a16f7416334e0dc626e323a3929225d8014c87532a8a) |
+| Example demo vault (created by the factory in the e2e run) | [`CBTWSPVYP5NWSKNEJESPRSXBKPPI2SRGLKLHH5LHOV3736RP53T7RNW6`](https://stellar.expert/explorer/testnet/contract/CBTWSPVYP5NWSKNEJESPRSXBKPPI2SRGLKLHH5LHOV3736RP53T7RNW6) | [`37c6ff6a…`](https://stellar.expert/explorer/testnet/tx/37c6ff6a0b952db85bedc93675fd038face34c90884aa10210ad9b0162831188) |
 | XLM (native SAC) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | — |
 | USDC (Circle testnet SAC, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | — |
 
-If a contract is redeployed, this table is updated in the same commit.
+If a contract is redeployed, this table is updated in the same commit. Every function has a real testnet tx with its measured fee and size in [`TESTNET_RUN.md`](TESTNET_RUN.md).
 
 ## Who signs what
 
