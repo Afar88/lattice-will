@@ -39,7 +39,11 @@ mod test {
     fn ml(env: &Env, msg: &[u8], ctx: &[u8]) -> (BytesN<1952>, BytesN<3309>) {
         let sk = SigningKey::<MlDsa65>::from_seed(&[7u8; 32].into());
         let pk = sk.expanded_key().verifying_key().encode();
-        let sig = sk.expanded_key().sign_deterministic(msg, ctx).unwrap().encode();
+        let sig = sk
+            .expanded_key()
+            .sign_deterministic(msg, ctx)
+            .unwrap()
+            .encode();
         (
             Bytes::from_slice(env, pk.as_slice()).try_into().unwrap(),
             Bytes::from_slice(env, sig.as_slice()).try_into().unwrap(),
@@ -72,6 +76,8 @@ mod test {
         let sig = BytesN::from_array(&env, &k.sign(b"hello").to_bytes());
         let pk = BytesN::from_array(&env, &k.verifying_key().to_bytes());
         assert!(c.verify_ed25519(&pk, &Bytes::from_slice(&env, b"hello"), &sig));
-        assert!(c.try_verify_ed25519(&pk, &Bytes::from_slice(&env, b"hellp"), &sig).is_err());
+        assert!(c
+            .try_verify_ed25519(&pk, &Bytes::from_slice(&env, b"hellp"), &sig)
+            .is_err());
     }
 }

@@ -33,12 +33,21 @@ export const keyHash = (pk) => sha256(pk);
 export const sv = {
   bytes: (u8) => xdr.ScVal.scvBytes(Buffer.from(u8)),
   optBytes: (u8) => (u8 ? xdr.ScVal.scvBytes(Buffer.from(u8)) : xdr.ScVal.scvVoid()),
+  u32: (n) => xdr.ScVal.scvU32(Number(n)),
   u64: (n) => nativeToScVal(BigInt(n), { type: 'u64' }),
   i128: (n) => nativeToScVal(BigInt(n), { type: 'i128' }),
   bool: (b) => xdr.ScVal.scvBool(b),
   sym: (s) => xdr.ScVal.scvSymbol(s),
   addr: (a) => new Address(a).toScVal(),
   vec: (items) => xdr.ScVal.scvVec(items),
+  /** `Vec<Heir>` as the contract expects it: `{ pk, payout, bps, kemPk? }[]` -> ScMap per heir (keys sorted). */
+  heirs: (list) => xdr.ScVal.scvVec(list.map((h) => xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('bps'), val: xdr.ScVal.scvU32(h.bps) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('kem_pk'), val: h.kemPk ? xdr.ScVal.scvBytes(Buffer.from(h.kemPk)) : xdr.ScVal.scvVoid() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('payout'), val: new Address(h.payout).toScVal() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('pk'), val: xdr.ScVal.scvBytes(Buffer.from(h.pk)) }),
+  ]))),
+  addrs: (list) => xdr.ScVal.scvVec(list.map((a) => new Address(a).toScVal())),
   assets: (list) => xdr.ScVal.scvVec(list.map(([token, amt]) => xdr.ScVal.scvVec([new Address(token).toScVal(), nativeToScVal(BigInt(amt), { type: 'i128' })]))),
 };
 
@@ -52,17 +61,24 @@ export function signDigest(secretKey, d) {
   return ml_dsa65.sign(d, secretKey, { context: CONTEXT });
 }
 
+/** What the owner signs for a heir list: `[(sha256(pk), payout, bps, sha256(kem_pk)?)]`. */
+export const heirsCommitment = (heirs) => sv.vec(heirs.map((h) => sv.vec([
+  sv.bytes(keyHash(h.pk)), sv.addr(h.payout), sv.u32(h.bps), sv.optBytes(h.kemPk && sha256(h.kemPk)),
+])));
+
 /** Args each action signs over, in the contract's order. */
 export const actionArgs = {
-  init: (ownerPk, heirPk, period, demo) => [sv.bytes(keyHash(ownerPk)), sv.optBytes(heirPk && keyHash(heirPk)), sv.u64(period), sv.bool(demo)],
+  init: (ownerPk, heirs, period, demo) => [sv.bytes(keyHash(ownerPk)), heirsCommitment(heirs), sv.u64(period), sv.bool(demo)],
   check_in: () => [],
   spend: (token, to, amount) => [sv.addr(token), sv.addr(to), sv.i128(amount)],
-  set_heir: (heirPk) => [sv.optBytes(heirPk && keyHash(heirPk))],
+  set_heirs: (heirs) => [heirsCommitment(heirs)],
+  set_letter: (heirIndex, blob) => [sv.u32(heirIndex), sv.bytes(sha256(blob))],
+  clear_letter: (heirIndex) => [sv.u32(heirIndex)],
   set_per: (period) => [sv.u64(period)],
   rotate: (newPk) => [sv.bytes(keyHash(newPk))],
   cancel: () => [],
-  claim: () => [],
-  finish: () => [],
+  claim: (heirIndex) => [sv.u32(heirIndex)],
+  finish: (heirIndex) => [sv.u32(heirIndex)],
 };
 
 // ---- RPC --------------------------------------------------------------
