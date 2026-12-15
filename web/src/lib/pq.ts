@@ -11,12 +11,15 @@ export function generateKeypair(seed?: Uint8Array): PqKeypair {
   return ml_dsa65.keygen(seed);
 }
 
-export function sign(message: Uint8Array, secretKey: Uint8Array): Uint8Array {
-  return ml_dsa65.sign(message, secretKey);
+// FIPS 204 pure ML-DSA with the context string the vault expects.
+export const CONTEXT = new TextEncoder().encode('lattice-will/v1');
+
+export function signMl(digest: Uint8Array, secretKey: Uint8Array): Uint8Array {
+  return ml_dsa65.sign(digest, secretKey, { context: CONTEXT });
 }
 
-export function verify(sig: Uint8Array, message: Uint8Array, publicKey: Uint8Array): boolean {
-  return ml_dsa65.verify(sig, message, publicKey);
+export function verifyMl(sig: Uint8Array, digest: Uint8Array, publicKey: Uint8Array): boolean {
+  return ml_dsa65.verify(sig, digest, publicKey, { context: CONTEXT });
 }
 
 export const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -52,3 +55,4 @@ export async function decryptKey(s: StoredKey, passphrase: string): Promise<PqKe
 const STORE = 'lattice-will.keys';
 export const loadKeys = (): StoredKey[] => JSON.parse(localStorage.getItem(STORE) ?? '[]');
 export const saveKey = (k: StoredKey) => localStorage.setItem(STORE, JSON.stringify([...loadKeys().filter((x) => x.label !== k.label), k]));
+export const removeKey = (label: string) => localStorage.setItem(STORE, JSON.stringify(loadKeys().filter((x) => x.label !== label)));

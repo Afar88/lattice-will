@@ -6,3 +6,20 @@ button{background:#1c2540;color:#e8ecf4;border:1px solid #33406a;border-radius:8
 button.on,button:hover{background:#3b5bdb;border-color:#3b5bdb}
 label{display:block;margin:10px 0}input,select{margin-left:8px;padding:6px;border-radius:6px;border:1px solid #33406a;background:#11182e;color:inherit}
 code{font-size:.85rem}
+header .wallet{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button.ghost{background:transparent}
+button.big{background:#3b5bdb;border-color:#3b5bdb;font-size:1.05rem;padding:12px 18px;margin:12px 0}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{max-width:100%}
+textarea{width:100%;padding:6px;border-radius:6px;border:1px solid #33406a;background:#11182e;color:inherit;font-family:monospace;font-size:.75rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row input{margin-left:0}
+.card{border:1px solid #33406a;border-radius:12px;padding:12px 16px;margin:12px 0;background:#11182e}
+.big-num{font-size:1.4rem;font-weight:600}
+.err{color:#ff8a8a}.ok{color:#8ce99a}.warn{color:#ffd479}
+.tx{font-size:.85rem;opacity:.9}
+a{color:#91a7ff}
+small{opacity:.7}
+h3{margin-top:22px}
+.keys li{margin:6px 0}
+.keys button{margin-left:6px;padding:4px 8px}
