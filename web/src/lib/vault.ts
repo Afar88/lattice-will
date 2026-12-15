@@ -15,6 +15,7 @@ export const horizon = new Horizon.Server(NETWORK.horizonUrl);
 // ---- ScVal helpers (mirror the contract's digest encoding) -------------
 const sv = {
   bytes: (u8: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(u8)),
+  u32: (n: number) => xdr.ScVal.scvU32(Number(n)),
   optBytes: (u8?: Uint8Array | null) => (u8 ? xdr.ScVal.scvBytes(Buffer.from(u8)) : xdr.ScVal.scvVoid()),
   u64: (n: number | bigint) => nativeToScVal(BigInt(n), { type: 'u64' }),
   i128: (n: number | bigint) => nativeToScVal(BigInt(n), { type: 'i128' }),
@@ -24,7 +25,19 @@ const sv = {
   vec: (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items),
   assets: (list: [string, bigint][]) =>
     xdr.ScVal.scvVec(list.map(([t, a]) => xdr.ScVal.scvVec([new Address(t).toScVal(), nativeToScVal(a, { type: 'i128' })]))),
+  addrs: (list: string[]) => xdr.ScVal.scvVec(list.map((a) => new Address(a).toScVal())),
+  /** `Vec<Heir>` as an argument: one ScMap per heir, symbol keys in this exact order: bps, kem_pk, payout, pk. */
+  heirs: (list: HeirIn[]) => xdr.ScVal.scvVec(list.map((h) => xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('bps'), val: xdr.ScVal.scvU32(h.bps) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('kem_pk'), val: h.kemPk ? xdr.ScVal.scvBytes(Buffer.from(h.kemPk)) : xdr.ScVal.scvVoid() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('payout'), val: new Address(h.payout).toScVal() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('pk'), val: xdr.ScVal.scvBytes(Buffer.from(h.pk)) }),
+  ]))),
 };
+export { sv };
+
+/** A heir as the app holds it. `bps` = share in basis points (10,000 = 100%). */
+export type HeirIn = { pk: Uint8Array; payout: string; bps: number; kemPk?: Uint8Array | null };
 
 export const keyHash = (pk: Uint8Array) => sha256(pk);
 
@@ -33,17 +46,25 @@ export function digest(vault: string, nonce: number | bigint, action: string, ar
   return sha256(pre.toXDR());
 }
 
+/** What the owner signs for a heir list: `[(sha256(pk), payout, bps, sha256(kem_pk) or Void)]`, in list order. */
+export const heirsCommitment = (heirs: HeirIn[]) => sv.vec(heirs.map((h) => sv.vec([
+  sv.bytes(keyHash(h.pk)), sv.addr(h.payout), sv.u32(h.bps), sv.optBytes(h.kemPk ? sha256(h.kemPk) : null),
+])));
+
+/** Args each action signs over, in the contract's order (docs/INTERFACE.md v2). */
 export const actionArgs = {
-  init: (ownerPk: Uint8Array, heirPk: Uint8Array | null, period: number, demo: boolean) =>
-    [sv.bytes(keyHash(ownerPk)), sv.optBytes(heirPk && keyHash(heirPk)), sv.u64(period), sv.bool(demo)],
+  init: (ownerPk: Uint8Array, heirs: HeirIn[], period: number, demo: boolean) =>
+    [sv.bytes(keyHash(ownerPk)), heirsCommitment(heirs), sv.u64(period), sv.bool(demo)],
   check_in: () => [],
   spend: (token: string, to: string, amount: bigint) => [sv.addr(token), sv.addr(to), sv.i128(amount)],
-  set_heir: (heirPk: Uint8Array | null) => [sv.optBytes(heirPk && keyHash(heirPk))],
+  set_heirs: (heirs: HeirIn[]) => [heirsCommitment(heirs)],
+  set_letter: (heirIndex: number, blob: Uint8Array) => [sv.u32(heirIndex), sv.bytes(sha256(blob))],
+  clear_letter: (heirIndex: number) => [sv.u32(heirIndex)],
   set_per: (period: number) => [sv.u64(period)],
   rotate: (newPk: Uint8Array) => [sv.bytes(keyHash(newPk))],
   cancel: () => [],
-  claim: () => [],
-  finish: () => [],
+  claim: (heirIndex: number) => [sv.u32(heirIndex)],
+  finish: (heirIndex: number) => [sv.u32(heirIndex)],
 };
 
 // ---- fee payer (Freighter or a labelled test wallet) --------------------
@@ -104,7 +125,7 @@ export async function invoke(payer: Payer, contractId: string, method: string, a
   const tx = new TransactionBuilder(acct, { fee: '100000', networkPassphrase: NETWORK.passphrase })
     .addOperation(new Contract(contractId).call(method, ...args)).setTimeout(120).build();
   let prepared;
-  try { prepared = await server.prepareTransaction(tx); } catch (e) { throw new Error(friendly(String((e as Error).message ?? e))); }
+  try { prepared = await server.prepareTransaction(tx); } catch (e) { throw new Error(friendly(String((e as Error).message ?? e), contractId === CONTRACTS.factory)); }
   const signedXdr = await payer.sign(prepared.toXDR());
   const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedXdr, NETWORK.passphrase));
   if (sent.status === 'ERROR') throw new Error('The network rejected the transaction.');
@@ -130,27 +151,55 @@ function feeOf(r: unknown): number {
   return Number(String(typeof f === 'function' ? (f as () => unknown).call(r) : f));
 }
 
-const VAULT_ERR: Record<number, string> = {
-  1: 'That timer is outside the allowed range.', 2: 'This vault has no heir.', 3: 'A claim is already open.',
-  4: 'There is no open claim.', 5: 'The timer has not run out yet.', 6: 'Amount must be above zero.', 7: 'That is already the owner key.',
+// Vault error codes (docs/INTERFACE.md v2). Factory codes 1-3 overlap, so factory calls pass `factory`.
+export const VAULT_ERR: Record<number, string> = {
+  1: 'That timer is outside the allowed range (30 days to 2 years).',
+  2: 'This vault has no heirs yet.',
+  3: 'A claim is already open on this vault.',
+  4: 'There is no open claim.',
+  5: "The owner's timer has not run out yet. Try again after it does.",
+  6: 'Amount must be above zero.',
+  7: 'That is already the owner key.',
+  8: 'Heir shares must add up to exactly 100%, and each heir needs more than 0%.',
+  9: 'A vault can have at most 5 heirs.',
+  10: 'This vault is closed: its funds were already shared out to the heirs.',
+  11: "There is no heir at that number in this vault.",
+  12: 'That letter is too long. Sealed letters can be up to 6,144 bytes.',
+  13: 'Two heirs have the same key. Each heir needs their own.',
+  14: 'The vault is still open, so there is nothing to share out yet.',
 };
-export function friendly(msg: string): string {
-  if (/InvalidInput/.test(msg) && /Crypto/.test(msg)) return 'The quantum-safe signature did not match this vault. Check you picked the right key.';
-  if (/Error\(Auth/.test(msg)) return 'The wallet did not authorise this.';
+export const FACTORY_ERR: Record<number, string> = {
+  1: 'This wallet already has a vault. Use Top up instead.',
+  2: 'This wallet has no vault yet.',
+  3: 'Amount must be above zero.',
+};
+export function friendly(msg: string, factory = false): string {
+  if (/InvalidInput/.test(msg) && /Crypto/.test(msg)) return 'The quantum-safe signature did not match this vault. Check you are using the right key (or heir number).';
+  if (/Error\(Auth/.test(msg)) return 'The wallet did not approve this.';
+  if (/underfunded|insufficient|balance is not sufficient|#10\b.*balance/i.test(msg)) return 'Not enough balance for this and its network fee.';
   const m = msg.match(/Error\(Contract, #(\d+)\)/);
-  if (m) return VAULT_ERR[Number(m[1])] ?? `Contract error #${m[1]}`;
+  if (m) return (factory ? FACTORY_ERR : VAULT_ERR)[Number(m[1])] ?? `Contract error #${m[1]}`;
   return msg.length > 220 ? msg.slice(0, 220) + '…' : msg;
 }
 
 // ---- reads ----------------------------------------------------------------
 export type VaultState = {
-  owner_key_hash: Uint8Array; heir_key_hash?: Uint8Array | null; period: bigint; last_check_in: bigint;
-  deadline: bigint; claim_opened_at?: bigint | null; claimable: boolean; nonce: bigint; demo: boolean;
+  owner_key_hash: Uint8Array; heir_count: number; period: bigint; last_check_in: bigint; deadline: bigint;
+  claim_opened_at?: bigint | null; claim_opened_by?: number | null; claimable: boolean; nonce: bigint; demo: boolean; closed: boolean;
 };
+export type Heir = { bps: number; kem_pk?: Uint8Array | null; payout: string; pk: Uint8Array };
 
 export const vaultOf = (user: string) => view<string | null | undefined>(CONTRACTS.factory, 'vault_of', [sv.addr(user)]);
 export const vaultAddress = (user: string) => view<string>(CONTRACTS.factory, 'vault_address', [sv.addr(user)]);
 export const vaultState = (vault: string) => view<VaultState>(vault, 'state');
+export const vaultHeirs = (vault: string) => view<Heir[]>(vault, 'heirs');
+export async function readLetter(vault: string, heirIndex: number): Promise<Uint8Array | null> {
+  const r = await view<Uint8Array | Buffer | null | undefined>(vault, 'letter', [sv.u32(heirIndex)]);
+  return r ? new Uint8Array(r) : null;
+}
+/** The vault's own digest(), to check our encoding against the contract. */
+export const chainDigest = async (vault: string, action: string, args: xdr.ScVal[]) =>
+  new Uint8Array(await view<Uint8Array>(vault, 'digest', [sv.sym(action), sv.vec(args)]));
 
 export async function tokenBalance(token: string, holder: string): Promise<bigint> {
   try { return BigInt(await view<bigint>(token, 'balance', [sv.addr(holder)])); } catch { return 0n; }
@@ -179,11 +228,11 @@ async function signAction(vault: string, key: PqKeypair, action: string, args: x
   return signMl(digest(vault, nonce, action, args), key.secretKey);
 }
 
-export async function createVault(payer: Payer, owner: PqKeypair, heirPk: Uint8Array | null, period: number, demo: boolean, assets: [string, bigint][]) {
+export async function createVault(payer: Payer, owner: PqKeypair, heirs: HeirIn[], period: number, demo: boolean, assets: [string, bigint][]) {
   const vault = await vaultAddress(payer.address);
-  const sig = signMl(digest(vault, 0, 'init', actionArgs.init(owner.publicKey, heirPk, period, demo)), owner.secretKey);
+  const sig = signMl(digest(vault, 0, 'init', actionArgs.init(owner.publicKey, heirs, period, demo)), owner.secretKey);
   const r = await invoke(payer, CONTRACTS.factory, 'create', [
-    sv.addr(payer.address), sv.bytes(owner.publicKey), sv.optBytes(heirPk), sv.u64(period), sv.bool(demo), sv.bytes(sig), sv.assets(assets),
+    sv.addr(payer.address), sv.bytes(owner.publicKey), sv.heirs(heirs), sv.u64(period), sv.bool(demo), sv.bytes(sig), sv.assets(assets),
   ]);
   return { ...r, vault };
 }
@@ -198,9 +247,25 @@ export async function spend(payer: Payer, vault: string, key: PqKeypair, token: 
   const sig = await signAction(vault, key, 'spend', actionArgs.spend(token, to, amount));
   return invoke(payer, vault, 'spend', [sv.addr(token), sv.addr(to), sv.i128(amount), sv.bytes(sig)]);
 }
-export async function setHeir(payer: Payer, vault: string, key: PqKeypair, heirPk: Uint8Array | null) {
-  const sig = await signAction(vault, key, 'set_heir', actionArgs.set_heir(heirPk));
-  return invoke(payer, vault, 'set_heir', [sv.optBytes(heirPk), sv.bytes(sig)]);
+export function checkHeirs(heirs: HeirIn[]) {
+  if (heirs.length > 5) throw new Error(VAULT_ERR[9]);
+  if (heirs.length && (heirs.some((h) => h.bps < 1) || heirs.reduce((a, h) => a + h.bps, 0) !== 10_000)) throw new Error(VAULT_ERR[8]);
+  const seen = new Set(heirs.map((h) => Buffer.from(h.pk).toString('hex')));
+  if (seen.size !== heirs.length) throw new Error(VAULT_ERR[13]);
+}
+export async function setHeirs(payer: Payer, vault: string, key: PqKeypair, heirs: HeirIn[]) {
+  checkHeirs(heirs);
+  const sig = await signAction(vault, key, 'set_heirs', actionArgs.set_heirs(heirs));
+  return invoke(payer, vault, 'set_heirs', [sv.heirs(heirs), sv.bytes(sig)]);
+}
+export async function setLetter(payer: Payer, vault: string, key: PqKeypair, heirIndex: number, blob: Uint8Array) {
+  if (blob.length > 6144) throw new Error(VAULT_ERR[12]);
+  const sig = await signAction(vault, key, 'set_letter', actionArgs.set_letter(heirIndex, blob));
+  return invoke(payer, vault, 'set_letter', [sv.u32(heirIndex), sv.bytes(blob), sv.bytes(sig)]);
+}
+export async function clearLetter(payer: Payer, vault: string, key: PqKeypair, heirIndex: number) {
+  const sig = await signAction(vault, key, 'clear_letter', actionArgs.clear_letter(heirIndex));
+  return invoke(payer, vault, 'clear_letter', [sv.u32(heirIndex), sv.bytes(sig)]);
 }
 export async function setPeriod(payer: Payer, vault: string, key: PqKeypair, period: number) {
   const sig = await signAction(vault, key, 'set_per', actionArgs.set_per(period));
@@ -214,11 +279,18 @@ export async function rotateOwner(payer: Payer, vault: string, key: PqKeypair, n
 export async function cancelClaim(payer: Payer, vault: string, key: PqKeypair) {
   return invoke(payer, vault, 'cancel_claim', [sv.bytes(await signAction(vault, key, 'cancel', actionArgs.cancel()))]);
 }
-export async function openClaim(payer: Payer, vault: string, heir: PqKeypair) {
-  return invoke(payer, vault, 'open_claim', [sv.bytes(await signAction(vault, heir, 'claim', actionArgs.claim()))]);
+export async function openClaim(payer: Payer, vault: string, heir: PqKeypair, heirIndex: number) {
+  return invoke(payer, vault, 'open_claim', [sv.u32(heirIndex), sv.bytes(await signAction(vault, heir, 'claim', actionArgs.claim(heirIndex)))]);
 }
-export async function finishClaim(payer: Payer, vault: string, heir: PqKeypair) {
-  return invoke(payer, vault, 'finish_claim', [sv.bytes(await signAction(vault, heir, 'finish', actionArgs.finish()))]);
+/** `tokens`: every asset the vault holds (the contract cannot list balances itself). */
+export async function finishClaim(payer: Payer, vault: string, heir: PqKeypair, heirIndex: number, tokens: string[]) {
+  const sig = await signAction(vault, heir, 'finish', actionArgs.finish(heirIndex));
+  return invoke(payer, vault, 'finish_claim', [sv.u32(heirIndex), sv.addrs(tokens), sv.bytes(sig)]);
+}
+/** Tokens with a balance in the vault, for finish_claim. */
+export async function heldTokens(vault: string) {
+  const [x, u] = await Promise.all([tokenBalance(CONTRACTS.xlm, vault), tokenBalance(CONTRACTS.usdc, vault)]);
+  return [...(x > 0n ? [CONTRACTS.xlm] : []), ...(u > 0n ? [CONTRACTS.usdc] : [])];
 }
 
 export function secondsLeft(s: VaultState, now = Math.floor(Date.now() / 1000)) {
