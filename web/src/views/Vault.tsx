@@ -1,115 +1,209 @@
 import { useEffect, useState } from 'react';
-import { useSession } from '../lib/session';
-import { CONTRACTS, TIMER, contractLink } from '../lib/config';
+import { PERIODS, periodLabel, useAction, useVaultView, vaultStatus } from '../lib/hooks';
+import { useSession } from '../lib/useSession';
+import { CONTRACTS, TIMER, XLM_KEEP } from '../lib/config';
 import {
-  cancelClaim, checkIn, fmtDuration, fromStroops, rotateOwner, secondsLeft, setHeir, setPeriod, spend,
-  toStroops, tokenBalance, vaultOf, vaultState, type VaultState,
+  cancelClaim, checkIn, classicBalances, createVault, fmtDuration, fromStroops, moveFunds, rotateOwner, secondsLeft,
+  setPeriod, spend, toStroops, type VaultState,
 } from '../lib/vault';
-import { fromHex, loadKeys, PK_BYTES, toHex } from '../lib/pq';
-import { keyHash } from '../lib/vault';
-import { KeyUnlock, TxLine, useAction } from '../components/ui';
+import { encryptKey, generateKeypair, loadKeys, saveKey } from '../lib/pq';
+import { Addr, Btn, Card, ConnectCard, Field, KeyUnlock, Note, Spinner, TxList } from '../components/ui';
 
-export function useVaultView(vault: string) {
-  const [st, setSt] = useState<VaultState | null>(null);
-  const [bal, setBal] = useState<{ xlm: bigint; usdc: bigint } | null>(null);
-  const [err, setErr] = useState('');
-  const [, tick] = useState(0);
-  async function load() {
-    if (!vault) return;
-    try {
-      setErr('');
-      const [s, x, u] = await Promise.all([vaultState(vault), tokenBalance(CONTRACTS.xlm, vault), tokenBalance(CONTRACTS.usdc, vault)]);
-      setSt(s); setBal({ xlm: x, usdc: u });
-    } catch (e) { setSt(null); setErr((e as Error).message); }
-  }
-  useEffect(() => { load(); }, [vault]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-  return { st, bal, err, load };
-}
-
-export function StateCard({ vault, st, bal }: { vault: string; st: VaultState; bal: { xlm: bigint; usdc: bigint } | null }) {
-  const left = secondsLeft(st);
-  const status = st.claim_opened_at != null ? (st.claimable || left === 0 ? 'Claimable by heir' : 'Claim pending') : 'Active';
+function Ring({ st }: { st: VaultState }) {
+  const left = secondsLeft(st), total = Number(st.period) || 1;
+  const pct = Math.max(0, Math.min(1, left / total));
+  const r = 30, c = 2 * Math.PI * r;
   return (
-    <div className="card">
-      <p><a href={contractLink(vault)} target="_blank" rel="noreferrer"><code>{vault.slice(0, 8)}…{vault.slice(-4)}</code></a> · <b>{status}</b>{st.demo && ' · demo vault'}</p>
-      {bal && <p className="big-num">{fromStroops(bal.xlm)} XLM · {fromStroops(bal.usdc)} USDC</p>}
-      <p>Timer: {fmtDuration(Number(st.period))} · {left > 0 ? <>runs out in <b>{fmtDuration(left)}</b></> : <b>ran out</b>}</p>
-      <p>Heir: {st.heir_key_hash ? <code>{toHex(st.heir_key_hash).slice(0, 12)}…</code> : 'none'}</p>
-    </div>
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+      <defs><linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5b3fd0" /><stop offset="1" stopColor="#7fd8ea" /></linearGradient></defs>
+      <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(91,63,208,.12)" strokeWidth="8" />
+      <circle cx="38" cy="38" r={r} fill="none" stroke="url(#ring)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 38 38)" />
+    </svg>
   );
 }
 
-function whoseKey(st: VaultState) {
-  const mine = loadKeys().map((k) => ({ label: k.label, hash: toHex(keyHash(fromHex(k.publicKey))) }));
-  return mine.find((k) => k.hash === toHex(st.owner_key_hash))?.label as 'owner' | 'heir' | 'new-owner' | undefined;
+export function VaultCard({ vault, st, bal }: { vault: string; st: VaultState; bal: { xlm: bigint; usdc: bigint } | null }) {
+  const s = vaultStatus(st);
+  const left = secondsLeft(st);
+  return (
+    <Card>
+      <div className="spread" style={{ marginBottom: 10 }}>
+        <span className={`pill ${s.tone}`}>{s.label}</span>
+        <Addr value={vault} kind="contract" />
+      </div>
+      {bal && <div className="big-num">{fromStroops(bal.xlm)}<small>XLM</small></div>}
+      {bal && bal.usdc > 0n && <div style={{ fontWeight: 650, fontSize: '1.15rem' }}>{fromStroops(bal.usdc)} <span className="muted">USDC</span></div>}
+      {!st.closed && (
+        <div className="timer-ring" style={{ marginTop: 14 }}>
+          <Ring st={st} />
+          <div>
+            <div style={{ fontWeight: 700 }}>{left > 0 ? `${fmtDuration(left)} left` : 'Timer ran out'}</div>
+            <div className="muted" style={{ fontSize: '0.9rem' }}>Check-in timer: {periodLabel(Number(st.period))}{st.demo ? ' · demo vault' : ''}</div>
+            <div className="muted" style={{ fontSize: '0.9rem' }}>{st.heir_count ? `${st.heir_count} heir${st.heir_count > 1 ? 's' : ''} named` : 'No heirs yet'}</div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
 }
 
-export default function Vault({ initial }: { initial: string }) {
-  const { payer, unlocked } = useSession();
-  const [vault, setVault] = useState(initial);
+function MakeKey() {
+  const [pass, setPass] = useState(''), [pass2, setPass2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [, bump] = useState(0);
+  const { unlock } = useSession();
+  return (
+    <form onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true);
+      saveKey(await encryptKey('owner', generateKeypair(), pass));
+      await unlock('owner', pass); setBusy(false); bump(1);
+    }}>
+      <p className="muted">It's an ML-DSA-65 key (NIST FIPS 204), made right here on your device. It never leaves it. Pick a passphrase to lock it.</p>
+      <Field label="Passphrase" hint="At least 8 characters. If you lose it, you lose the key.">
+        <input className="input" type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+      </Field>
+      <Field label="Repeat passphrase"><input className="input" type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} /></Field>
+      {pass2 && pass !== pass2 && <Note kind="warn">The passphrases don't match yet.</Note>}
+      <button className="btn btn-primary btn-block" type="submit" disabled={busy || pass.length < 8 || pass !== pass2}>{busy && <Spinner />}Make my quantum-safe key</button>
+    </form>
+  );
+}
+
+function Setup() {
+  const { payer, unlocked, refreshVault } = useSession();
+  const [bal, setBal] = useState<{ xlm: string; usdc: string; hasUsdcLine: boolean } | null>(null);
+  const [xlm, setXlm] = useState(''), [usdc, setUsdc] = useState('');
+  const [period, setPer] = useState(TIMER.def);
+  const { busy, err, act } = useAction();
+  const hasKey = loadKeys().some((k) => k.label === 'owner');
+  const owner = unlocked.owner;
+  useEffect(() => {
+    if (!payer) return;
+    classicBalances(payer.address).then((b) => {
+      setBal(b);
+      setXlm(Math.max(0, Math.floor(Number(b.xlm) - XLM_KEEP - 5)).toString());
+      setUsdc(Number(b.usdc) > 0 ? b.usdc : '');
+    }).catch(() => setBal(null));
+  }, [payer?.address]); // eslint-disable-line react-hooks/exhaustive-deps
+  const step = !hasKey ? 1 : !owner ? 1 : 2;
+  return (
+    <>
+      <div className="steps"><span className="on" /><span className={step >= 2 ? 'on' : ''} /><span /></div>
+      {step === 1 && hasKey && <KeyUnlock label="owner" what="Step 1 · You already have a quantum-safe key on this device. Unlock it to continue." />}
+      {step === 1 && !hasKey && <Card><h2>1 · Your quantum-safe key</h2><MakeKey /></Card>}
+      {step === 2 && payer && (
+        <Card>
+          <h2>2 · Move funds into your vault</h2>
+          <p className="muted">One tap creates your vault and moves your coins in. From then on, only your quantum-safe key can spend them.</p>
+          {bal && <Note kind="info">In this wallet now: <b>{Number(bal.xlm).toLocaleString()} XLM</b>{bal.hasUsdcLine ? <> · <b>{bal.usdc} USDC</b></> : ''}</Note>}
+          <Field label="XLM to move" hint={`We leave ${XLM_KEEP} XLM plus room for the one-time vault storage fee (a few XLM) in your wallet.`}>
+            <input className="input" inputMode="decimal" value={xlm} onChange={(e) => setXlm(e.target.value)} />
+          </Field>
+          {bal?.hasUsdcLine && <Field label="USDC to move"><input className="input" inputMode="decimal" value={usdc} onChange={(e) => setUsdc(e.target.value)} /></Field>}
+          <Field label="Check-in timer" hint="If you don't check in for this long, your heirs can claim. Any action you take counts as a check-in.">
+            <select className="input" value={period} onChange={(e) => setPer(Number(e.target.value))}>
+              {PERIODS.map(([l, v]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+          <Btn className="btn-block" busy={!!busy} disabled={!owner} onClick={() => act('Vault created and funds moved', async () => {
+            const assets: [string, bigint][] = [];
+            const x = toStroops(xlm || '0'), u = toStroops(usdc || '0');
+            if (x > 0n) assets.push([CONTRACTS.xlm, x]);
+            if (u > 0n) assets.push([CONTRACTS.usdc, u]);
+            const r = await createVault(payer, owner!, [], period, period < TIMER.min, assets);
+            await refreshVault();
+            return r;
+          })}>{busy ? 'Moving… (about 10 seconds)' : 'Move to my quantum-safe vault'}</Btn>
+          <p className="muted" style={{ fontSize: '0.85rem', marginTop: 10 }}>You'll name heirs next. Network fee: a few test XLM, once.</p>
+          {err && <Note kind="err">{err}</Note>}
+        </Card>
+      )}
+    </>
+  );
+}
+
+export default function Vault({ go }: { go: (t: string) => void }) {
+  const { payer, vault, vaultChecked, unlocked } = useSession();
   const { st, bal, err: loadErr, load } = useVaultView(vault);
   const { busy, err, done, act } = useAction();
-  const [heirHex, setHeirHex] = useState('');
-  const [period, setPer] = useState(String(TIMER.def / 86400));
-  const [to, setTo] = useState('');
-  const [amt, setAmt] = useState('');
-  const [token, setToken] = useState(CONTRACTS.xlm);
+  const [to, setTo] = useState(''), [amt, setAmt] = useState(''), [token, setToken] = useState(CONTRACTS.xlm);
+  const [topX, setTopX] = useState('');
+  const [per, setPer] = useState(TIMER.def);
+  const owner = unlocked.owner;
+  const run = (what: string, f: () => Promise<import('../lib/vault').TxResult>) => act(what, f).then(load);
 
-  useEffect(() => { if (!vault && payer) vaultOf(payer.address).then((v) => v && setVault(v)).catch(() => {}); }, [payer?.address]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const label = st ? whoseKey(st) : undefined;
-  const key = label ? unlocked[label] : undefined;
-  const run = (what: string, f: () => Promise<any>) => act(what, f).then(load); // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!payer) return <ConnectCard why="Your wallet pays the small network fees and is where your coins move from." />;
+  if (!vaultChecked) return <Card><div className="row"><Spinner dark /> Looking for your vault…</div></Card>;
+  if (!vault) return <Setup />;
+  if (loadErr) return <Note kind="err">{loadErr} <Btn kind="quiet" onClick={load}>Retry</Btn></Note>;
+  if (!st) return <Card><div className="row"><Spinner dark /> Loading your vault…</div></Card>;
 
   return (
-    <div>
-      <h2>My vault</h2>
-      <label>Vault address <input value={vault} placeholder="C…" onChange={(e) => setVault(e.target.value.trim())} /></label>
-      {loadErr && <p className="err">{loadErr}</p>}
-      {st && <StateCard vault={vault} st={st} bal={bal} />}
-      {st && !label && <p className="warn">None of the keys on this device owns this vault.</p>}
-      {st && label && <KeyUnlock label={label} />}
-      {st && key && payer && <>
-        <div className="actions">
-          <button className="big" disabled={busy} onClick={() => run("Checked in, I'm still here", () => checkIn(payer, vault, key))}>I'm still here</button>
-          {st.claim_opened_at != null && <button disabled={busy} onClick={() => run('Claim cancelled', () => cancelClaim(payer, vault, key))}>Cancel heir's claim</button>}
-        </div>
-
-        <h3>Spend</h3>
-        <div className="row">
-          <select value={token} onChange={(e) => setToken(e.target.value)}><option value={CONTRACTS.xlm}>XLM</option><option value={CONTRACTS.usdc}>USDC</option></select>
-          <input inputMode="decimal" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
-        </div>
-        <input placeholder="To (G… or C… address)" value={to} onChange={(e) => setTo(e.target.value.trim())} />
-        <button disabled={busy || !to || !amt} onClick={() => run('Sent', () => spend(payer, vault, key, token, to, toStroops(amt)))}>Send with quantum-safe signature</button>
-
-        <h3>Heir</h3>
-        <textarea rows={2} placeholder="New heir public key (hex), or leave empty to remove" value={heirHex} onChange={(e) => setHeirHex(e.target.value)} />
-        <div className="row">
-          {loadKeys().some((k) => k.label === 'heir') && label !== 'heir' &&
-            <button className="ghost" onClick={() => setHeirHex(loadKeys().find((k) => k.label === 'heir')!.publicKey)}>Use heir key on this device</button>}
-          <button disabled={busy} onClick={() => run('Heir updated', () => {
-            const pk = heirHex.trim() ? fromHex(heirHex.trim()) : null;
-            if (pk && pk.length !== PK_BYTES) throw new Error(`Heir key must be ${PK_BYTES} bytes.`);
-            return setHeir(payer, vault, key, pk);
-          })}>Save heir</button>
-        </div>
-
-        <h3>Silence timer</h3>
-        <div className="row">
-          <input inputMode="numeric" value={period} onChange={(e) => setPer(e.target.value)} /> <span>days (30 to 730{st.demo && ', or 0.0014 ≈ 2 min'})</span>
-          <button disabled={busy} onClick={() => run('Timer updated', () => setPeriod(payer, vault, key, Math.round(Number(period) * 86400)))}>Save timer</button>
-        </div>
-
-        <h3>Rotate owner key</h3>
-        <p>Make a key named "new-owner" in Keys, unlock it, then rotate. Both keys sign.</p>
-        <KeyUnlock label="new-owner" />
-        <button disabled={busy || !unlocked['new-owner']} onClick={() => run('Owner key rotated', () => rotateOwner(payer, vault, key, unlocked['new-owner']))}>Rotate to new key</button>
-      </>}
-      {st && key && !payer && <p className="warn">Connect a wallet to pay the network fee.</p>}
-      {err && <p className="err">{err}</p>}
-      {done.map((d) => <TxLine key={d.r.hash} {...d} />)}
-    </div>
+    <>
+      <VaultCard vault={vault} st={st} bal={bal} />
+      {st.closed ? (
+        <Note kind="info">This vault was shared out to your heirs and is closed. Its history stays on chain.</Note>
+      ) : !owner ? (
+        <KeyUnlock label="owner" />
+      ) : (
+        <>
+          {st.claim_opened_at != null && (
+            <Card>
+              <h2>⚠️ An heir opened a claim</h2>
+              <p>Heir #{(st.claim_opened_by ?? 0) + 1} thinks you may be gone. If you're here, cancel it. That also checks you in.</p>
+              <Btn className="btn-block" busy={busy === 'Claim cancelled'} disabled={!!busy} onClick={() => run('Claim cancelled', () => cancelClaim(payer, vault, owner))}>I'm here, cancel the claim</Btn>
+            </Card>
+          )}
+          {st.claim_opened_at == null && (
+            <Card>
+              <h2>Still here?</h2>
+              <p className="muted">Checking in restarts your timer. It costs about 0.0013 test XLM.</p>
+              <Btn className="btn-block" busy={busy === "Checked in"} disabled={!!busy} onClick={() => run('Checked in', () => checkIn(payer, vault, owner))}>I'm still here</Btn>
+              {st.heir_count === 0 && <Note kind="warn">You haven't named any heirs yet. <a href="#" onClick={(e) => { e.preventDefault(); go('heirs'); }}>Add heirs →</a></Note>}
+            </Card>
+          )}
+          {err && <Note kind="err">{err}</Note>}
+          <TxList done={done} />
+          <Card>
+            <details className="more">
+              <summary>Add more funds</summary>
+              <div>
+                <Field label="XLM to add"><input className="input" inputMode="decimal" value={topX} onChange={(e) => setTopX(e.target.value)} placeholder="e.g. 50" /></Field>
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Funds added'} disabled={!!busy || !topX} onClick={() => run('Funds added', () => moveFunds(payer, [[CONTRACTS.xlm, toStroops(topX)]]))}>Add to vault</Btn>
+              </div>
+            </details>
+            <details className="more">
+              <summary>Send from vault</summary>
+              <div>
+                <div className="row">
+                  <select className="input" style={{ flex: '0 0 110px' }} value={token} onChange={(e) => setToken(e.target.value)}><option value={CONTRACTS.xlm}>XLM</option><option value={CONTRACTS.usdc}>USDC</option></select>
+                  <input className="input grow" inputMode="decimal" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
+                </div>
+                <Field label="To"><input className="input mono" placeholder="G… or C… address" value={to} onChange={(e) => setTo(e.target.value.trim())} /></Field>
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Sent'} disabled={!!busy || !to || !amt} onClick={() => run('Sent', () => spend(payer, vault, owner, token, to, toStroops(amt)))}>Send with my quantum-safe key</Btn>
+              </div>
+            </details>
+            <details className="more">
+              <summary>Change check-in timer</summary>
+              <div>
+                <select className="input" value={per} onChange={(e) => setPer(Number(e.target.value))}>
+                  {PERIODS.filter(([, v]) => st.demo || v >= TIMER.min).map(([l, v]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                <div style={{ height: 10 }} />
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Timer updated'} disabled={!!busy} onClick={() => run('Timer updated', () => setPeriod(payer, vault, owner, per))}>Save timer</Btn>
+              </div>
+            </details>
+            <details className="more">
+              <summary>Replace my key</summary>
+              <div>
+                <p className="muted">Make a key called "new-owner" in the Keys tab, unlock it here, then switch. Both keys sign the change.</p>
+                <KeyUnlock label="new-owner" what="Unlock the new key you made in Keys." />
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Key replaced'} disabled={!!busy || !unlocked['new-owner']} onClick={() => run('Key replaced', () => rotateOwner(payer, vault, owner, unlocked['new-owner']))}>Switch to new key</Btn>
+              </div>
+            </details>
+          </Card>
+        </>
+      )}
+    </>
   );
 }

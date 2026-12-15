@@ -1,32 +1,15 @@
-# React + TypeScript + Vite
+# Lattice Will · web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A quantum-safe vault and will for your Stellar funds. Vite + React 19 + TypeScript. **Stellar testnet only. Not audited.**
 
-Currently, two official plugins are available:
+- `/` landing page, `/app` the app (tabs: Vault, Heirs, Letters, Claim, Keys via `#hash`). `vercel.json` rewrites every path to `index.html`.
+- `src/lib/vault.ts` client for the v2 factory/vault (`docs/INTERFACE.md` on the contracts branch): digests, ML-DSA-65 signing, heirs, letters, claims, friendly errors.
+- `src/lib/pq.ts` ML-DSA-65 keys (encrypted on device), ML-KEM-768 + AES-256-GCM sealed letters, heir kits.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run dev            # local app
+npm run build && npm run lint
+npm run check:digests  # pinned digest vectors from docs/INTERFACE.md
+npm run e2e            # full testnet run with fresh TEST WALLETS (~4 min), see scripts/WEB_TESTNET_RUN.md
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
