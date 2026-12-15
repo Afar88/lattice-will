@@ -98,7 +98,8 @@ export async function invoke({ contractId, method, args, source, signer }) {
   }
   if (res.status !== 'SUCCESS') throw new Error(`tx ${sent.hash} ${res.status}`);
   const envelopeBytes = Buffer.from(signedXdr, 'base64').length;
-  const feeCharged = Number(res.resultXdr.feeCharged().toString());
+  const fc = res.resultXdr.feeCharged;
+  const feeCharged = Number((typeof fc === "function" ? fc.call(res.resultXdr) : fc).toString());
   return { hash: sent.hash, ledger: res.ledger, result: res.returnValue ? scValToNative(res.returnValue) : undefined, envelopeBytes, feeCharged };
 }
 
