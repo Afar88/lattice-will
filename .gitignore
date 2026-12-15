@@ -3,3 +3,4 @@ node_modules/
 .stellar/
 *.secret
 test_snapshots/
+scripts/out/
