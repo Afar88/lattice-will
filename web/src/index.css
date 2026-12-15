@@ -231,8 +231,8 @@ html, body { overflow-x: clip; }
 
 /* 24 recovery words */
 .words { list-style: none; padding: 0; margin: 4px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.words li { background: rgba(255, 255, 255, 0.7); border: 1px solid var(--edge); border-radius: 10px; padding: 6px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; overflow-wrap: anywhere; }
+.words li { background: rgba(255, 255, 255, 0.7); border: 1px solid var(--edge); border-radius: 10px; padding: 6px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; white-space: nowrap; }
 .words li span { color: var(--violet); font-size: 0.75rem; margin-right: 6px; }
-@media (max-width: 380px) { .words { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .words { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 label.check { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
 .faq details.more:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }

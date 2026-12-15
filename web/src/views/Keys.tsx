@@ -88,7 +88,7 @@ export default function Keys() {
         {rErr && <Note kind="err">{rErr}</Note>}
       </Card>
       <Card>
-        <h3>Make a key</h3>
+        {!words && <h3>Make a key</h3>}
         {words ? <RecoveryWords words={words} busy={busy} onDone={saveNew} /> : <>
         <Field label="Which key">
           <select className="input" value={label} onChange={(e) => setLabel(e.target.value)}>{Object.entries(LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
