@@ -1,0 +1,50 @@
+{
+  "vault": "CBOGSVTSWVE2RTWPIUOTQFIQFNXSCO5PIUGXAESVUOUI3LJJSM67SFRT",
+  "user": "GD7KQ67YN6FKC4XD7L4Z37SU6WANASCI25CYLE3WOGQUWM26ZJ6MVL5T",
+  "heirPayer": "GBERODFNJLLKIJVARZVNAL4JZ5HPRCETB6FAN2WLYWHKWBC4GBADTSOR",
+  "rows": [
+    {
+      "step": "create + one-tap move (100 XLM)",
+      "hash": "fe709021ae9a34d3607a45f56eb3433ba22e706243bf10bbdbd13021417b3182",
+      "fee": 37890094,
+      "bytes": 15748
+    },
+    {
+      "step": "move_funds (top-up 10 XLM)",
+      "hash": "ce90340be7446f1d9b48a528fedd1914889cf00d535f71a8c2653a4e2dca75a4",
+      "fee": 8100,
+      "bytes": 1152
+    },
+    {
+      "step": "check_in",
+      "hash": "2a4389fdf88121e6251a3906aa36444214b9644655c8196134c39314fd15b3e6",
+      "fee": 13038,
+      "bytes": 3664
+    },
+    {
+      "step": "spend 5 XLM",
+      "hash": "fb04767adb8664a90637e6c295675655004273586fa0baddc8ead2798ccb2365",
+      "fee": 18218,
+      "bytes": 3968
+    },
+    {
+      "step": "open_claim (heir)",
+      "hash": "43a1c7107141d7e4e99acbca0771822d610ca5ba3c7b1b60598a555a248db792",
+      "fee": 422034,
+      "bytes": 3668
+    },
+    {
+      "step": "finish_claim (heir)",
+      "hash": "fba44fd1b3f1503209859232ea6f6e0a7da5dea9340255f0cf999e22dc876d05",
+      "fee": 12346,
+      "bytes": 3668
+    },
+    {
+      "step": "spend 1 XLM (heir now owner)",
+      "hash": "da134dfb72fe2af675ed4743d2a245f3b286f033b03d85f08e8d83a9c10e951a",
+      "fee": 17361,
+      "bytes": 3968
+    }
+  ],
+  "finalXlm": "104"
+}
