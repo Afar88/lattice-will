@@ -3,7 +3,7 @@ import { useAction, useVaultView } from '../lib/hooks';
 import { StrKey } from '@stellar/stellar-sdk';
 import { useSession } from '../lib/useSession';
 import { finishClaim, fmtDuration, heldTokens, openClaim, readLetter, secondsLeft, vaultHeirs, type Heir } from '../lib/vault';
-import { kitKeys, openLetter, parseKit, toHex, type HeirKit, type KemKeypair, type PqKeypair } from '../lib/pq';
+import { kitKeys, openLetter, parseKit, unlockKit, toHex, type HeirKit, type KemKeypair, type PqKeypair } from '../lib/pq';
 import { Addr, Btn, Card, ConnectCard, Field, Note, Spinner, TxList } from '../components/ui';
 import { VaultCard } from './Vault';
 
@@ -22,15 +22,27 @@ export default function Claim() {
   const { st, bal, err: loadErr, loading, load } = useVaultView(StrKey.isValidContract(vault) ? vault : '');
   const { busy, err, done, act } = useAction();
 
+  const [lockedKit, setLockedKit] = useState<HeirKit | null>(null);
+  const [kitPass, setKitPass] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  function applyKit(k: HeirKit) {
+    setKeys(kitKeys(k)); setKit(k); setLockedKit(null); setKitPass('');
+    if (k.vault) setVault(k.vault);
+    if (k.index != null) setIdx(k.index);
+  }
   function loadKit(text: string) {
     setKitErr('');
     try {
       const k = parseKit(text);
+      if (k.locked) { setLockedKit(k); return; }
       if (!k.mlDsaSeed) throw new Error('This kit has no secret keys in it.');
-      setKeys(kitKeys(k)); setKit(k);
-      if (k.vault) setVault(k.vault);
-      if (k.index != null) setIdx(k.index);
+      applyKit(k);
     } catch (e) { setKitErr((e as Error).message); }
+  }
+  async function unlockLocked() {
+    if (!lockedKit) return;
+    setKitErr(''); setUnlocking(true);
+    try { applyKit(await unlockKit(lockedKit, kitPass)); } catch (e) { setKitErr((e as Error).message); } finally { setUnlocking(false); }
   }
   const nonce = st?.nonce;
   useEffect(() => {
@@ -44,6 +56,22 @@ export default function Claim() {
   // Which heir slot this kit is in (the kit's own key decides; the picker is a fallback).
   const mine = heirs && keys ? heirs.findIndex((h) => toHex(h.pk) === toHex(keys.dsa.publicKey)) : -1;
   const idx = mine >= 0 ? mine : pickIdx;
+
+  if (lockedKit && (!kit || !keys)) {
+    return (
+      <Card>
+        <h2>🔒 This kit is locked</h2>
+        <p className="muted">{lockedKit.name ? `Kit for ${lockedKit.name}. ` : ''}The person who named you locked it with a passphrase. They should have told you it separately.</p>
+        <form onSubmit={(e) => { e.preventDefault(); unlockLocked(); }}>
+          <Field label="Kit passphrase"><input className="input" type="password" autoComplete="off" value={kitPass} onChange={(e) => setKitPass(e.target.value)} /></Field>
+          <Btn className="btn-block" type="submit" busy={unlocking} disabled={!kitPass || unlocking}>Unlock kit</Btn>
+        </form>
+        <div style={{ height: 8 }} />
+        <Btn kind="quiet" className="btn-block" onClick={() => { setLockedKit(null); setKitPass(''); setKitErr(''); }}>Open a different kit</Btn>
+        {kitErr && <Note kind="err">{kitErr}</Note>}
+      </Card>
+    );
+  }
 
   if (!kit || !keys) {
     return (

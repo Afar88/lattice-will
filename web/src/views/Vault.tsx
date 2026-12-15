@@ -6,8 +6,8 @@ import {
   cancelClaim, checkIn, classicBalances, createVault, fmtDuration, fromStroops, moveFunds, rotateOwner, secondsLeft,
   setPeriod, spend, toStroops, type VaultState,
 } from '../lib/vault';
-import { encryptKey, generateKeypair, loadKeys, saveKey } from '../lib/pq';
-import { Addr, Btn, Card, ConnectCard, Field, KeyUnlock, Note, Spinner, TxList } from '../components/ui';
+import { encryptKey, keypairFromWords, loadKeys, newRecoveryWords, saveKey } from '../lib/pq';
+import { Addr, Btn, Card, ConnectCard, Field, KeyUnlock, Note, RecoveryWords, Spinner, TxList } from '../components/ui';
 
 function Ring({ st }: { st: VaultState }) {
   const left = secondsLeft(st), total = Number(st.period) || 1;
@@ -50,16 +50,19 @@ export function VaultCard({ vault, st, bal }: { vault: string; st: VaultState; b
 function MakeKey() {
   const [pass, setPass] = useState(''), [pass2, setPass2] = useState('');
   const [busy, setBusy] = useState(false);
+  const [words, setWords] = useState('');
   const [, bump] = useState(0);
   const { unlock } = useSession();
+  // The key is saved only after the owner confirms the 24 words are written down.
+  if (words) return <RecoveryWords words={words} busy={busy} onDone={async () => {
+    setBusy(true);
+    saveKey(await encryptKey('owner', keypairFromWords(words), pass));
+    await unlock('owner', pass); setWords(''); setBusy(false); bump(1);
+  }} />;
   return (
-    <form onSubmit={async (e) => {
-      e.preventDefault(); setBusy(true);
-      saveKey(await encryptKey('owner', generateKeypair(), pass));
-      await unlock('owner', pass); setBusy(false); bump(1);
-    }}>
+    <form onSubmit={(e) => { e.preventDefault(); setWords(newRecoveryWords()); }}>
       <p className="muted">It's an ML-DSA-65 key (NIST FIPS 204), made right here on your device. It never leaves it. Pick a passphrase to lock it.</p>
-      <Field label="Passphrase" hint="At least 8 characters. If you lose it, you lose the key.">
+      <Field label="Passphrase" hint="At least 8 characters. It unlocks the key on this device. Next you get 24 recovery words to bring it back on another device.">
         <input className="input" type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
       </Field>
       <Field label="Repeat passphrase"><input className="input" type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} /></Field>

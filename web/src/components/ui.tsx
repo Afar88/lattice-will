@@ -120,3 +120,17 @@ export function TxList({ done }: { done: { r: TxResult; what: string }[] }) {
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return <label className="field">{label}{children}{hint && <span className="hint">{hint}</span>}</label>;
 }
+
+/** Shows a new key's 24 recovery words once, and waits for the owner to confirm they wrote them down. */
+export function RecoveryWords({ words, busy, onDone }: { words: string; busy?: boolean; onDone: () => void }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="stack">
+      <h3>Your 24 recovery words</h3>
+      <Note kind="warn">Write these down on paper, in order, and keep them somewhere private. Anyone with them controls your vault. You will not see them again.</Note>
+      <ol className="words">{words.split(' ').map((w, i) => <li key={i}><span>{i + 1}</span>{w}</li>)}</ol>
+      <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> I wrote down all 24 words.</label>
+      <button className="btn btn-primary btn-block" type="button" disabled={!ok || busy} onClick={onDone}>{busy && <Spinner />}Continue</button>
+    </div>
+  );
+}

@@ -116,6 +116,32 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="section" id="faq">
+          <h2>Good to know</h2>
+          <div className="glass card faq">
+            <details className="more">
+              <summary>What is Freighter?</summary>
+              <div><p style={{ margin: 0 }}>The official Stellar wallet browser extension, made by the Stellar Development Foundation (like MetaMask, for Stellar). Get it at <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">freighter.app</a>. Lattice Will uses it to pay network fees and to approve the one-tap move. Switch it to Testnet first.</p></div>
+            </details>
+            <details className="more">
+              <summary>No Freighter?</summary>
+              <div><p style={{ margin: 0 }}>Tap <b>Use a test wallet</b>. Your browser makes a fresh Stellar testnet wallet, and Stellar's testnet faucet (Friendbot) fills it with play XLM. It is saved only in this browser. Testnet only, never real money.</p></div>
+            </details>
+            <details className="more">
+              <summary>Passphrase, 24 words, backup file</summary>
+              <div><p style={{ margin: 0 }}>Your passphrase is like the password that unlocks a wallet app on your phone: it unlocks your quantum-safe key on this device. Your 24 recovery words, or the backup file from Keys, bring the key back on another device. Keep them somewhere private. Lose all of them and you can't spend, but your heirs can still claim after your timer runs out.</p></div>
+            </details>
+            <details className="more">
+              <summary>Heir kits</summary>
+              <div><p style={{ margin: 0 }}>Each heir gets a key file. Give it to them privately. You can lock it with a passphrase and tell them that passphrase separately.</p></div>
+            </details>
+            <details className="more">
+              <summary>Is this real money?</summary>
+              <div><p style={{ margin: 0 }}>No. It runs on Stellar testnet only and has not been audited.</p></div>
+            </details>
+          </div>
+        </section>
+
         <footer className="land-foot">
           <a className="btn btn-primary" href="/app">Open the app</a>
           <p>Testnet only. Not audited. Built for Stellar Hacks: Full Orbit.</p>

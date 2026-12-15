@@ -4,10 +4,10 @@ import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { useSession } from '../lib/useSession';
 import { MAX_HEIRS } from '../lib/config';
 import { checkHeirs, friendbot, setHeirs, vaultHeirs, vaultState, type Heir, type HeirIn } from '../lib/vault';
-import { downloadJson, fromHex, newHeirKit, parseKit, toHex, type HeirKit } from '../lib/pq';
+import { downloadJson, fromHex, lockKit, newHeirKit, parseKit, toHex, type HeirKit } from '../lib/pq';
 import { Addr, Btn, Card, ConnectCard, Empty, Field, KeyUnlock, Note, Spinner, TxList } from '../components/ui';
 
-type Draft = { id: string; name: string; payout: string; bps: number; pk: string; kemPk: string; kit?: HeirKit; saved: boolean; downloaded: boolean };
+type Draft = { id: string; name: string; payout: string; bps: number; pk: string; kemPk: string; kit?: HeirKit; kitPass?: string; saved: boolean; downloaded: boolean };
 
 const NAMES = 'lattice-will.heir-names';
 const names = (): Record<string, string> => JSON.parse(localStorage.getItem(NAMES) ?? '{}');
@@ -100,10 +100,19 @@ export default function Heirs() {
               {h.kemPk ? '🔐 Keys: ML-DSA-65 + ML-KEM-768' : '🔑 Key: ML-DSA-65 (no letter key)'} {h.saved ? '· saved on chain' : '· not saved yet'}
             </span>
             <span className="row" style={{ gap: 6 }}>
-              {h.kit && <Btn kind={h.downloaded ? 'ghost' : 'primary'} className="btn-sm" onClick={() => { downloadJson(`lattice-will-heir-kit-${h.name.replace(/\W+/g, '-').toLowerCase() || i + 1}.json`, kitFor(h, i)); update(i, { downloaded: true }); }}>{h.downloaded ? 'Kit downloaded ✓' : 'Download heir kit'}</Btn>}
+              {h.kit && <Btn kind={h.downloaded ? 'ghost' : 'primary'} className="btn-sm" onClick={async () => {
+                const kit = kitFor(h, i);
+                downloadJson(`lattice-will-heir-kit-${h.name.replace(/\W+/g, '-').toLowerCase() || i + 1}.json`, h.kitPass ? await lockKit(kit, h.kitPass) : kit);
+                update(i, { downloaded: true });
+              }}>{h.downloaded ? 'Kit downloaded ✓' : 'Download heir kit'}</Btn>}
               <Btn kind="quiet" className="btn-sm" onClick={() => remove(i)}>Remove</Btn>
             </span>
           </div>
+          {h.kit && (
+            <Field label="Kit passphrase (optional)" hint="Tell your heir this separately. Leave blank for an unlocked kit.">
+              <input className="input" type="password" autoComplete="new-password" value={h.kitPass ?? ''} onChange={(e) => update(i, { kitPass: e.target.value, downloaded: false })} />
+            </Field>
+          )}
           {h.kit && !h.downloaded && <Note kind="warn">Download this kit and give it to {h.name || 'your heir'} privately. It holds their secret keys; it's the only copy.</Note>}
         </div>
       ))}
