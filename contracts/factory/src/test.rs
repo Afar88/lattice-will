@@ -1,0 +1,355 @@
+extern crate std;
+
+use super::*;
+use lattice_vault::{signing_digest, VaultClient, DEFAULT_PERIOD};
+use ml_dsa::{MlDsa65, SigningKey};
+use soroban_sdk::{
+    symbol_short,
+    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    token::{StellarAssetClient, TokenClient},
+    vec, Bytes, IntoVal, Val,
+};
+
+const VAULT_WASM: &[u8] =
+    include_bytes!("../../../target/wasm32v1-none/release/lattice_vault.wasm");
+
+/// Deterministic TEST key (never use these seeds for real funds).
+struct TestKey(SigningKey<MlDsa65>);
+
+impl TestKey {
+    fn new(seed: u8) -> Self {
+        TestKey(SigningKey::<MlDsa65>::from_seed(&[seed; 32].into()))
+    }
+    fn pk(&self, env: &Env) -> PublicKey {
+        let enc = self.0.expanded_key().verifying_key().encode();
+        Bytes::from_slice(env, enc.as_slice()).try_into().unwrap()
+    }
+    fn sign(&self, env: &Env, digest: &BytesN<32>) -> Signature {
+        let sig = self
+            .0
+            .expanded_key()
+            .sign_deterministic(&digest.to_array(), b"lattice-will/v1")
+            .unwrap();
+        Bytes::from_slice(env, sig.encode().as_slice())
+            .try_into()
+            .unwrap()
+    }
+}
+
+fn kh(env: &Env, pk: &PublicKey) -> BytesN<32> {
+    env.crypto().sha256(&Bytes::from(pk.clone())).to_bytes()
+}
+
+struct Setup<'a> {
+    env: Env,
+    factory: FactoryClient<'a>,
+    user: Address,
+    owner: TestKey,
+    heir: TestKey,
+    xlm: Address,
+    usdc: Address,
+}
+
+fn setup<'a>() -> Setup<'a> {
+    let env = Env::default();
+    env.cost_estimate().budget().reset_unlimited();
+    let wasm = env.deployer().upload_contract_wasm(VAULT_WASM);
+    let factory = FactoryClient::new(&env, &env.register(Factory, (wasm,)));
+    let admin = Address::generate(&env);
+    let xlm = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let usdc = env.register_stellar_asset_contract_v2(admin).address();
+    let user = Address::generate(&env);
+    StellarAssetClient::new(&env, &xlm)
+        .mock_all_auths()
+        .mint(&user, &1_000);
+    StellarAssetClient::new(&env, &usdc)
+        .mock_all_auths()
+        .mint(&user, &300);
+    env.set_auths(&[]);
+    Setup {
+        env,
+        factory,
+        user,
+        owner: TestKey::new(1),
+        heir: TestKey::new(2),
+        xlm,
+        usdc,
+    }
+}
+
+impl<'a> Setup<'a> {
+    fn init_sig(&self, vault: &Address, period: u64, demo: bool) -> Signature {
+        let e = &self.env;
+        let args: soroban_sdk::Vec<Val> = vec![
+            e,
+            kh(e, &self.owner.pk(e)).into_val(e),
+            Some(kh(e, &self.heir.pk(e))).into_val(e),
+            period.into_val(e),
+            demo.into_val(e),
+        ];
+        self.owner.sign(
+            e,
+            &signing_digest(e, vault, 0, &symbol_short!("init"), &args),
+        )
+    }
+    fn create(&self, assets: Vec<(Address, i128)>) -> Address {
+        self.env.mock_all_auths();
+        let predicted = self.factory.vault_address(&self.user);
+        let sig = self.init_sig(&predicted, 120, true);
+        self.factory.create(
+            &self.user,
+            &self.owner.pk(&self.env),
+            &Some(self.heir.pk(&self.env)),
+            &120,
+            &true,
+            &sig,
+            &assets,
+        )
+    }
+}
+
+#[test]
+fn create_deploys_vault_at_predicted_address() {
+    let s = setup();
+    let predicted = s.factory.vault_address(&s.user);
+    let vault = s.create(vec![&s.env]);
+    assert_eq!(vault, predicted);
+    assert_eq!(s.factory.vault_of(&s.user), Some(vault.clone()));
+    let v = VaultClient::new(&s.env, &vault);
+    assert_eq!(v.owner_pk(), s.owner.pk(&s.env));
+    assert_eq!(v.heir_pk(), Some(s.heir.pk(&s.env)));
+    assert_eq!(v.state().period, 120);
+}
+
+#[test]
+fn create_and_move_in_one_call() {
+    let s = setup();
+    let vault = s.create(vec![
+        &s.env,
+        (s.xlm.clone(), 900i128),
+        (s.usdc.clone(), 300i128),
+    ]);
+    assert_eq!(TokenClient::new(&s.env, &s.xlm).balance(&vault), 900);
+    assert_eq!(TokenClient::new(&s.env, &s.usdc).balance(&vault), 300);
+    assert_eq!(TokenClient::new(&s.env, &s.xlm).balance(&s.user), 100);
+    assert_eq!(
+        TokenClient::new(&s.env, &s.xlm).balance(&s.factory.address),
+        0
+    );
+}
+
+#[test]
+fn create_requires_user_auth() {
+    let s = setup();
+    let predicted = s.factory.vault_address(&s.user);
+    let sig = s.init_sig(&predicted, 120, true);
+    let r = s.factory.try_create(
+        &s.user,
+        &s.owner.pk(&s.env),
+        &Some(s.heir.pk(&s.env)),
+        &120,
+        &true,
+        &sig,
+        &vec![&s.env],
+    );
+    assert!(r.is_err());
+}
+
+#[test]
+fn create_with_exact_user_auth() {
+    let s = setup();
+    let e = &s.env;
+    let predicted = s.factory.vault_address(&s.user);
+    let sig = s.init_sig(&predicted, 120, true);
+    let owner_pk = s.owner.pk(e);
+    let heir_pk = Some(s.heir.pk(e));
+    let assets: Vec<(Address, i128)> = vec![e];
+    s.factory
+        .mock_auths(&[MockAuth {
+            address: &s.user,
+            invoke: &MockAuthInvoke {
+                contract: &s.factory.address,
+                fn_name: "create",
+                args: (
+                    s.user.clone(),
+                    owner_pk.clone(),
+                    heir_pk.clone(),
+                    120u64,
+                    true,
+                    sig.clone(),
+                    assets.clone(),
+                )
+                    .into_val(e),
+                sub_invokes: &[],
+            },
+        }])
+        .create(&s.user, &owner_pk, &heir_pk, &120, &true, &sig, &assets);
+    assert_eq!(s.factory.vault_of(&s.user), Some(predicted));
+}
+
+#[test]
+fn create_rejects_second_vault_for_same_user() {
+    let s = setup();
+    s.create(vec![&s.env]);
+    let predicted = s.factory.vault_address(&s.user);
+    let sig = s.init_sig(&predicted, 120, true);
+    let r = s.factory.try_create(
+        &s.user,
+        &s.owner.pk(&s.env),
+        &Some(s.heir.pk(&s.env)),
+        &120,
+        &true,
+        &sig,
+        &vec![&s.env],
+    );
+    assert_eq!(
+        r,
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            Error::VaultExists as u32
+        )))
+    );
+}
+
+#[test]
+fn create_rejects_bad_owner_proof() {
+    let s = setup();
+    s.env.mock_all_auths();
+    let wrong_addr = Address::generate(&s.env);
+    let sig = s.init_sig(&wrong_addr, 120, true);
+    let r = s.factory.try_create(
+        &s.user,
+        &s.owner.pk(&s.env),
+        &Some(s.heir.pk(&s.env)),
+        &120,
+        &true,
+        &sig,
+        &vec![&s.env],
+    );
+    assert!(r.is_err());
+    assert_eq!(s.factory.vault_of(&s.user), None);
+}
+
+#[test]
+fn create_rejects_non_positive_amount() {
+    let s = setup();
+    s.env.mock_all_auths();
+    let predicted = s.factory.vault_address(&s.user);
+    let sig = s.init_sig(&predicted, 120, true);
+    let r = s.factory.try_create(
+        &s.user,
+        &s.owner.pk(&s.env),
+        &Some(s.heir.pk(&s.env)),
+        &120,
+        &true,
+        &sig,
+        &vec![&s.env, (s.xlm.clone(), -1i128)],
+    );
+    assert_eq!(
+        r,
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            Error::BadAmount as u32
+        )))
+    );
+}
+
+#[test]
+fn create_with_default_period_and_no_heir() {
+    let s = setup();
+    s.env.mock_all_auths();
+    let e = &s.env;
+    let predicted = s.factory.vault_address(&s.user);
+    let args: soroban_sdk::Vec<Val> = vec![
+        e,
+        kh(e, &s.owner.pk(e)).into_val(e),
+        None::<BytesN<32>>.into_val(e),
+        DEFAULT_PERIOD.into_val(e),
+        false.into_val(e),
+    ];
+    let sig = s.owner.sign(
+        e,
+        &signing_digest(e, &predicted, 0, &symbol_short!("init"), &args),
+    );
+    let vault = s.factory.create(
+        &s.user,
+        &s.owner.pk(e),
+        &None,
+        &DEFAULT_PERIOD,
+        &false,
+        &sig,
+        &vec![e],
+    );
+    let st = VaultClient::new(e, &vault).state();
+    assert_eq!(st.period, DEFAULT_PERIOD);
+    assert_eq!(st.heir_key_hash, None);
+}
+
+#[test]
+fn move_funds_into_existing_vault() {
+    let s = setup();
+    let vault = s.create(vec![&s.env]);
+    let got = s.factory.move_funds(
+        &s.user,
+        &vec![&s.env, (s.xlm.clone(), 250i128), (s.usdc.clone(), 10i128)],
+    );
+    assert_eq!(got, vault);
+    assert_eq!(TokenClient::new(&s.env, &s.xlm).balance(&vault), 250);
+    assert_eq!(TokenClient::new(&s.env, &s.usdc).balance(&vault), 10);
+    assert_eq!(
+        TokenClient::new(&s.env, &s.xlm).balance(&s.factory.address),
+        0
+    );
+}
+
+#[test]
+fn move_funds_requires_user_auth() {
+    let s = setup();
+    s.create(vec![&s.env]);
+    s.env.set_auths(&[]);
+    assert!(s
+        .factory
+        .try_move_funds(&s.user, &vec![&s.env, (s.xlm.clone(), 1i128)])
+        .is_err());
+}
+
+#[test]
+fn move_funds_without_vault_fails() {
+    let s = setup();
+    s.env.mock_all_auths();
+    assert_eq!(
+        s.factory
+            .try_move_funds(&s.user, &vec![&s.env, (s.xlm.clone(), 1i128)]),
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            Error::NoVault as u32
+        )))
+    );
+}
+
+#[test]
+fn move_funds_rejects_non_positive_amount() {
+    let s = setup();
+    s.create(vec![&s.env]);
+    assert_eq!(
+        s.factory
+            .try_move_funds(&s.user, &vec![&s.env, (s.xlm.clone(), 0i128)]),
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            Error::BadAmount as u32
+        )))
+    );
+}
+
+#[test]
+fn views_report_wasm_and_unknown_user() {
+    let s = setup();
+    assert_eq!(
+        s.factory.vault_wasm(),
+        s.env.deployer().upload_contract_wasm(VAULT_WASM)
+    );
+    assert_eq!(s.factory.vault_of(&Address::generate(&s.env)), None);
+    let other = Address::generate(&s.env);
+    assert_ne!(
+        s.factory.vault_address(&other),
+        s.factory.vault_address(&s.user)
+    );
+}
