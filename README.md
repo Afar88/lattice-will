@@ -6,7 +6,6 @@ Live app: **https://lattice-will.vercel.app/** (landing) · **https://lattice-wi
 
 > Stellar **testnet only**. Not audited. Never use real funds. Built for Stellar Hacks: Full Orbit (DoraHacks).
 
-<<<<<<< HEAD
 Your XLM and USDC move into your own vault contract. From then on only your **ML-DSA-65** key
 (NIST FIPS 204, post-quantum) can spend them, and the contract checks that signature itself.
 You name up to **5 heirs**, each with a share and an optional **sealed letter** (ML-KEM-768).
@@ -200,9 +199,6 @@ vault, multi-heir shares, ML-KEM sealed letters, and a one-tap move from a class
 - `/web`: the web app (Vite + React + TypeScript), deployed to Vercel from the `web-app` branch.
 - `/contracts`, `/docs`, `/scripts`: contracts, interface and testnet runs (see the
   [`demo-freeze-2026-12-16`](https://github.com/Afar88/lattice-will/tree/demo-freeze-2026-12-16) tag).
-=======
-- `/contracts`: factory and vault contracts
-- `/web`: web app
 
 ## Contracts
 
@@ -225,4 +221,3 @@ cargo clippy --all-targets -- -D warnings
 cd scripts && npm ci && node vectors.mjs   # JS client digest vectors pinned by the tests
 node e2e.mjs                        # full testnet run with fresh TEST WALLETS
 ```
->>>>>>> origin/main
