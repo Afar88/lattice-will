@@ -1,0 +1,340 @@
+{
+  "network": "testnet",
+  "factory": "CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK",
+  "probe": "CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V",
+  "vaultA": "CBDX5UA7VVXTQYMM26G3FQ4W4HGVGB6XGQAYOL62PQSKVL2CJZC7PYXW",
+  "vaultB": "CDTO7LQUWWJO2IEIDJTCBOSDHXUWA7QKMW3OEHWR6HFZZHZVKXUJYYXA",
+  "userA": "GCJLQNONJKS72PGX6NQGYC5MY6SH5YNPSH7KM2MWV4BBAI3TIVWM5H6Z",
+  "userB": "GAMI4RCQ5GK54MZASLASR5NQ3LD44CDHSZKYK4H5XDYXAIEWJWF4LMKT",
+  "heirFeePayer": "GCEVUMRH4SERODKOABG35XCCYFOZEHXPYBMQDYHUMI7FGFR6SPLIMH52",
+  "ownerKeyHash": "0ae4ba2acb4606d4a0682c93b376aeeb11cf0070571566251aa49bb0a10d4f55",
+  "vaultBBeforeSplit": {
+    "xlm": "10000000000",
+    "usdc": "2307412113"
+  },
+  "split": [
+    {
+      "payout": "GBM74JXJEYLS2HU75NR7R2SIQ35XH6ANNBLWV2Z5HVFHJMOHTXYG472Z",
+      "xlm": "103332999900",
+      "usdc": "769060457"
+    },
+    {
+      "payout": "GCJJRRQKLXTAJVCSVUQQSHXV5P4S2HE36ZIOBRYT26CWQAP2RHGQYLB2",
+      "xlm": "103332999900",
+      "usdc": "769060457"
+    },
+    {
+      "payout": "GCO5MLK2V5KHMBPOLK4S22TRREOEP5OLII3YKEYJRXPBWPQQ6U2QBG4B",
+      "xlm": "103333999900",
+      "usdc": "769291199"
+    }
+  ],
+  "finalA": {
+    "claim_opened_at": null,
+    "claim_opened_by": null,
+    "claimable": false,
+    "closed": false,
+    "deadline": "1797445819",
+    "demo": true,
+    "heir_count": 0,
+    "last_check_in": "1797445699",
+    "nonce": "15",
+    "owner_key_hash": {
+      "0": 146,
+      "1": 81,
+      "2": 127,
+      "3": 251,
+      "4": 107,
+      "5": 169,
+      "6": 140,
+      "7": 246,
+      "8": 61,
+      "9": 88,
+      "10": 42,
+      "11": 203,
+      "12": 0,
+      "13": 178,
+      "14": 202,
+      "15": 89,
+      "16": 205,
+      "17": 55,
+      "18": 199,
+      "19": 156,
+      "20": 49,
+      "21": 142,
+      "22": 76,
+      "23": 170,
+      "24": 57,
+      "25": 148,
+      "26": 54,
+      "27": 94,
+      "28": 28,
+      "29": 29,
+      "30": 72,
+      "31": 247
+    },
+    "period": "120"
+  },
+  "finalB": {
+    "claim_opened_at": null,
+    "claim_opened_by": null,
+    "claimable": false,
+    "closed": true,
+    "deadline": "1797445704",
+    "demo": true,
+    "heir_count": 3,
+    "last_check_in": "1797445584",
+    "nonce": "7",
+    "owner_key_hash": {
+      "0": 201,
+      "1": 203,
+      "2": 194,
+      "3": 104,
+      "4": 238,
+      "5": 163,
+      "6": 186,
+      "7": 97,
+      "8": 251,
+      "9": 231,
+      "10": 204,
+      "11": 6,
+      "12": 201,
+      "13": 206,
+      "14": 201,
+      "15": 228,
+      "16": 132,
+      "17": 101,
+      "18": 119,
+      "19": 229,
+      "20": 51,
+      "21": 251,
+      "22": 141,
+      "23": 237,
+      "24": 98,
+      "25": 138,
+      "26": 44,
+      "27": 14,
+      "28": 165,
+      "29": 19,
+      "30": 107,
+      "31": 241
+    },
+    "period": "120"
+  },
+  "rows": [
+    {
+      "step": "classic: trustline+buy USDC",
+      "hash": "fe246c284f261f30165b2cef0d48bb6496776f71b4ed195eb71b89a5af7e7a55",
+      "feeCharged": 200,
+      "envelopeBytes": 332
+    },
+    {
+      "step": "factory.create (one tap, 1 heir)",
+      "hash": "919461001f046f7cce7297eeaad3cd680e99b0a11481e78837281a03849ee693",
+      "feeCharged": 55895148,
+      "envelopeBytes": 16764,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "factory.move_funds",
+      "hash": "157768868701b55a09711ceb0a7ac81ece8d41c0ba25e5deec0507e10329f7f7",
+      "feeCharged": 14052,
+      "envelopeBytes": 1704
+    },
+    {
+      "step": "vault.deposit",
+      "hash": "5e36530a07973aaa1fbdf16dd3cc474c118a0c0b3d72b390aa1aaf95edbe7038",
+      "feeCharged": 8041,
+      "envelopeBytes": 1180
+    },
+    {
+      "step": "vault.check_in",
+      "hash": "5de70206b0cce1015513ad5cc28f3d58d552e39f1827ea6f6d01961e03402d0f",
+      "feeCharged": 12566,
+      "envelopeBytes": 3816,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.spend (XLM)",
+      "hash": "3a105d4d307f3abe64db6d1c88e606a62b4d2ce46e102ca837f6dc0339a04ba4",
+      "feeCharged": 17746,
+      "envelopeBytes": 4120,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.spend (USDC)",
+      "hash": "03e73d5895e92707c72d0b2cf5621c5dba4749c43049f14dd6ac66463e564207",
+      "feeCharged": 17970,
+      "envelopeBytes": 4164,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_period",
+      "hash": "78900bb939d361ce5eaa2e3f9567c463fe72327243cb206eaffa150a0f91481b",
+      "feeCharged": 13030,
+      "envelopeBytes": 3832,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_period",
+      "hash": "c3e0de741e27d120ac63e1bdb01f17e087b88e4d5afca4b39c7de4bca1e18d44",
+      "feeCharged": 13030,
+      "envelopeBytes": 3832,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_heirs (remove all)",
+      "hash": "6b03b92e4d6be83c4c79f323dd0f91bb1b946b8509dacd0af633399e00ab3f62",
+      "feeCharged": 14104,
+      "envelopeBytes": 3832,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_heirs (1 heir, 100%)",
+      "hash": "11c06324670230d0b46a2be1ab6f0ca927783f9aa624ac8f23f145e9d547ae9d",
+      "feeCharged": 25837352,
+      "envelopeBytes": 5836,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.open_claim (heir 0)",
+      "hash": "32de8a8e0ea01b0761506272fb8f9ce28dcb389d0e36feb1089aebb1b320a10a",
+      "feeCharged": 1102274,
+      "envelopeBytes": 3828,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.cancel_claim",
+      "hash": "bf4152cf7cc14da92265253a70e18bd5fd4e86efe5964627739bd82c400fb1c4",
+      "feeCharged": 12818,
+      "envelopeBytes": 3820,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.open_claim (heir 0)",
+      "hash": "e8280794d57338715d15347a0923c62ae1772976fb9625f6dc17b648c81e736d",
+      "feeCharged": 1102273,
+      "envelopeBytes": 3828,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "factory.create (B, 1 heir)",
+      "hash": "6f3a3afdcafa9b76b640b625f62755a41d7bf4e89ff700aac4b3632a7e046c86",
+      "feeCharged": 55895146,
+      "envelopeBytes": 16764,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_heirs (3 heirs + KEM keys)",
+      "hash": "62bb5b84c8218d37508d8df482f242399c9c47044b60d0da06b9afe4c7990ea9",
+      "feeCharged": 91606262,
+      "envelopeBytes": 13648,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.set_letter (2048 B)",
+      "hash": "9a29ea7a22bae876bed704377372e57febdd49c61d8cb04956eb52802d00751b",
+      "feeCharged": 25459179,
+      "envelopeBytes": 6044,
+      "mlDsaSigs": 1,
+      "letterBytes": 2048
+    },
+    {
+      "step": "vault.set_letter (heir 2, small)",
+      "hash": "0d0949689c6634d420519be2bd17a525ab4c7eaf7a498d5c2f3695082e2e18ec",
+      "feeCharged": 14656419,
+      "envelopeBytes": 5132,
+      "mlDsaSigs": 1,
+      "letterBytes": 1135
+    },
+    {
+      "step": "vault.clear_letter (heir 2)",
+      "hash": "6f65b727b53ff9e9e412efa3232a08e707ae50eb452b615e8039036533198b74",
+      "feeCharged": 14564,
+      "envelopeBytes": 3988,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.open_claim (heir 1 of 3)",
+      "hash": "a47ef7d7bdfc8c29d32cf4b8fc4006066169f747896fc429ef69e94e1395e3a7",
+      "feeCharged": 1102741,
+      "envelopeBytes": 3988,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.finish_claim (1 heir takeover)",
+      "hash": "abc7dc0623e3b019c1eb40512f1fcb84eb204b2c8ff094ae581d8094e54f96e5",
+      "feeCharged": 14222,
+      "envelopeBytes": 3920,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.spend (heir as owner)",
+      "hash": "1cdaa15f98f467f28163666453f3a968c67828c849df115be73274467e8b81df",
+      "feeCharged": 17392,
+      "envelopeBytes": 3968,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.rotate_owner",
+      "hash": "ce96e6a1046cd504916d43251b2de7856d05422b5c4551d759c5b7e6c35b6b39",
+      "feeCharged": 24951,
+      "envelopeBytes": 8948,
+      "mlDsaSigs": 2
+    },
+    {
+      "step": "vault.check_in (rotated key)",
+      "hash": "43e25f76dfe814ee26711e32a01dad50e33bfdbb0b86bd73cfee54e387fbb034",
+      "feeCharged": 12213,
+      "envelopeBytes": 3664,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "vault.finish_claim (3-heir split)",
+      "hash": "caed2ddcc9813a9bdd2836569661a6902b5982817dbf83915486661eed92f02d",
+      "feeCharged": 36931,
+      "envelopeBytes": 4772,
+      "mlDsaSigs": 1
+    },
+    {
+      "step": "SAC transfer into closed vault",
+      "hash": "f47f419cff0b6bcc7599ca003165dee6aa817fd8b2b644e393c16f228e6df30f",
+      "feeCharged": 6311,
+      "envelopeBytes": 732
+    },
+    {
+      "step": "vault.distribute (late XLM)",
+      "hash": "c9022c0290b820bec52868ca3e12d4d5c0c4ba7091f7df098622653be908aedf",
+      "feeCharged": 13498,
+      "envelopeBytes": 740
+    },
+    {
+      "step": "classic payment (Ed25519)",
+      "hash": "54dc17b4a9b4b507491bd789914e3de6f683f16ab265451ecde6878681f1e6e7",
+      "feeCharged": 100,
+      "envelopeBytes": 216
+    },
+    {
+      "step": "SAC transfer (Ed25519 auth)",
+      "hash": "22f96b5970c9378ab1c2b0724644d9b10ed46baeb12d320b9d6a70cfecaa3171",
+      "feeCharged": 6942,
+      "envelopeBytes": 668
+    },
+    {
+      "step": "probe ML-DSA-65 verify",
+      "hash": "bcbc63dbfb0443d3066e5b7313d248e78f766c8a04de7d82e4bb2fc62a49747d",
+      "feeCharged": 14316,
+      "envelopeBytes": 5688,
+      "sigBytes": 3309,
+      "pkBytes": 1952
+    },
+    {
+      "step": "probe Ed25519 verify",
+      "hash": "59dbf65358d922a01c86ef614ce9b0e4a6f49d9cfce0a9e864d8a88b60fa5b54",
+      "feeCharged": 2406,
+      "envelopeBytes": 504,
+      "sigBytes": 64,
+      "pkBytes": 32
+    }
+  ]
+}

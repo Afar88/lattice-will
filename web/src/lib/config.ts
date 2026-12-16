@@ -8,16 +8,16 @@ export const NETWORK = {
   explorer: 'https://stellar.expert/explorer/testnet',
 };
 
-// FROZEN FOR DEMO (2026-12-16, git tag demo-freeze-2026-12-16). No new contract deploys.
-// This is the one place the app takes its factory and vault Wasm from; there is no env override,
-// so every build talks to the same contracts as the README and docs/TESTNET_RUN.md.
+// Deployed v3 on testnet (2026-12-16). This is the one place the app takes its
+// factory and vault Wasm from; there is no env override, so every build talks
+// to the same contracts as the README and docs/TESTNET_RUN.md.
 export const FROZEN = {
-  tag: 'demo-freeze-2026-12-16',
-  factory: 'CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3',
-  factoryDeployTx: '52e3a76f4953d8c37ad0d5528a673de2a02db709b5dc7cde4004f5f5ca8f19fd',
+  version: 'v3',
+  factory: 'CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK',
+  factoryDeployTx: 'c5409629e113b9c12bdb327e8ece9dc6e1dee34799219b842ba6a3de52d985cd',
   // sha256 of the vault Wasm the factory deploys per user
-  vaultWasm: 'f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b',
-  vaultWasmUploadTx: '29ea99e9e5bc92e87fd780a9017f49f3c5a4b349d40910dd229c89daae1bd0f5',
+  vaultWasm: 'a18fd249d84af9867ac19a0966a46c33f40f00451bff21d0997c1c163b5fcc36',
+  vaultWasmUploadTx: 'c5409629e113b9c12bdb327e8ece9dc6e1dee34799219b842ba6a3de52d985cd',
 } as const;
 
 export const CONTRACTS = {
