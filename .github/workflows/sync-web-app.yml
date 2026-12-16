@@ -1,0 +1,44 @@
+name: Sync main to web-app
+
+# The Vercel project's production branch is web-app, so merges to main would
+# otherwise never deploy. This fast-forwards web-app to main (and merges if the
+# two ever diverge) and pushes, which triggers the normal Vercel auto-deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-web-app
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward web-app to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main web-app
+          git checkout web-app
+          if git merge --ff-only origin/main; then
+            echo "web-app fast-forwarded to main"
+          else
+            echo "web-app diverged; merging main"
+            git merge --no-edit origin/main
+          fi
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/web-app)" ]; then
+            echo "web-app already up to date; nothing to push"
+          else
+            git push origin web-app
+          fi
