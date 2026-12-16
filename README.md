@@ -62,7 +62,7 @@ heir  ── open_claim ──(timer runs out)── finish_claim ──▶ take
 - **Signed payload.** Each action signs `SHA-256(XDR([ "lw_v1", vault, nonce, action, args ]))`
   with FIPS 204 pure ML-DSA and context `lattice-will/v1`. The nonce makes each signature single-use;
   the vault address binds it to this vault and network. Details and pinned test vectors:
-  [`docs/INTERFACE.md`](https://github.com/Afar88/lattice-will/blob/demo-freeze-2026-12-16/docs/INTERFACE.md).
+  [`docs/INTERFACE.md`](https://github.com/Afar88/lattice-will/blob/main/docs/INTERFACE.md).
 - **One vault per user**, at a deterministic address derived from the user's `G…` address.
 
 ### On chain vs. in the browser
@@ -76,12 +76,10 @@ heir  ── open_claim ──(timer runs out)── finish_claim ──▶ take
 | Sealed letter **ciphertext** (public) | Heir kit files (handed over off chain) |
 | Split payout and takeover logic | Test wallets (Friendbot-funded, testnet only) |
 
-## Deployed contracts (testnet, frozen for demo)
+## Deployed contracts (testnet, v2)
 
-Frozen on 2026-12-16 at git tag
-[`demo-freeze-2026-12-16`](https://github.com/Afar88/lattice-will/tree/demo-freeze-2026-12-16)
-(contracts commit `ae4f604`). No new contract deploys for the demo. The web app reads these from
-one place: [`web/src/lib/config.ts`](web/src/lib/config.ts) (`FROZEN`). The factory's on-chain
+Deployed on 2026-12-16 (contract commit `ae4f604`, now superseded by v3 work in PRs).
+The web app reads these from one place: [`web/src/lib/config.ts`](web/src/lib/config.ts) (`FROZEN`). The factory's on-chain
 `vault_wasm()` returned the hash below when checked on 2026-12-16.
 
 | What | ID | Deploy tx |
@@ -101,7 +99,7 @@ All accounts in these runs are freshly generated **TEST WALLETS**.
 
 Fees are `feeCharged` from each transaction, in **test XLM**. Mainnet fees may differ.
 Full tables with envelope sizes:
-[`docs/TESTNET_RUN.md`](https://github.com/Afar88/lattice-will/blob/demo-freeze-2026-12-16/docs/TESTNET_RUN.md) (contract run, every function) and
+[`docs/TESTNET_RUN.md`](https://github.com/Afar88/lattice-will/blob/main/docs/TESTNET_RUN.md) (contract run, every function) and
 [`web/scripts/WEB_TESTNET_RUN.md`](web/scripts/WEB_TESTNET_RUN.md) (the web app's own client code).
 
 | Action | Fee (XLM) | Tx |
@@ -146,9 +144,10 @@ the 24 words), choose the 2-minute demo timer, one-tap move, add heirs, seal a l
 
 ### Contracts
 
-Rust / Soroban SDK, in `/contracts` on the
-[`demo-freeze-2026-12-16`](https://github.com/Afar88/lattice-will/tree/demo-freeze-2026-12-16) tag:
-`contracts/factory`, `contracts/vault`, `contracts/mldsa-probe`.
+Rust / Soroban SDK, in `/contracts` on `main`: `contracts/factory`, `contracts/vault`,
+`contracts/mldsa-probe`. The deployed testnet contracts are v2; a v3 with a public
+`refresh()` entry point is being hardened (see PRs) so abandoned vaults stay readable
+through silence timers longer than Soroban's ~180-day entry TTL.
 
 ```sh
 rustup target add wasm32v1-none
@@ -197,8 +196,7 @@ vault, multi-heir shares, ML-KEM sealed letters, and a one-tap move from a class
 ## Repo layout
 
 - `/web`: the web app (Vite + React + TypeScript), deployed to Vercel from the `web-app` branch.
-- `/contracts`, `/docs`, `/scripts`: contracts, interface and testnet runs (see the
-  [`demo-freeze-2026-12-16`](https://github.com/Afar88/lattice-will/tree/demo-freeze-2026-12-16) tag).
+- `/contracts`, `/docs`, `/scripts`: contracts, interface and testnet runs.
 
 ## Contracts
 
