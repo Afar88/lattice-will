@@ -5,7 +5,8 @@ import Letters from './views/Letters';
 import Claim from './views/Claim';
 import Keys from './views/Keys';
 import { SessionProvider } from './lib/session';
-import { Gem, WalletChip } from './components/ui';
+import { WalletChip } from './components/ui';
+import { Gem } from './components/Gem';
 
 const I = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const TABS = {

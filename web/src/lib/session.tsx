@@ -1,5 +1,5 @@
 // App-wide state: the Ed25519 fee payer, the wallet's vault, and unlocked ML-DSA keys (in memory only).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keypair } from '@stellar/stellar-sdk';
 import { freighterPayer, friendbot, testPayer, vaultOf, type Payer } from './vault';
 import { decryptKey, loadKeys, type PqKeypair } from './pq';
@@ -7,6 +7,9 @@ import { SessionCtx, type Session } from './useSession';
 
 const TEST_WALLET = 'lattice-will.test-wallet';
 const TEST_ACTIVE = 'lattice-will.test-wallet-active';
+
+// Unlocked keys are relocked after this long without a tap or keypress.
+const RELOCK_MS = 8 * 60 * 1000;
 
 function restoredPayer(): Payer | null {
   const s = localStorage.getItem(TEST_WALLET);
@@ -34,6 +37,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [payer]);
   const mine = found && payer && found.addr === payer.address ? found : null;
 
+  // Idle relock: unlocked ML-DSA keys stay in memory only while this session is being used.
+  const lastActive = useRef(0);
+  useEffect(() => {
+    lastActive.current = Date.now();
+    const mark = () => { lastActive.current = Date.now(); };
+    addEventListener('pointerdown', mark);
+    addEventListener('keydown', mark);
+    const t = setInterval(() => {
+      if (Date.now() - lastActive.current < RELOCK_MS) return;
+      lastActive.current = Date.now();
+      setUnlocked((u) => (Object.keys(u).length ? {} : u));
+    }, 15_000);
+    return () => { removeEventListener('pointerdown', mark); removeEventListener('keydown', mark); clearInterval(t); };
+  }, []);
+
   const value: Session = {
     payer,
     async connectFreighter() { localStorage.removeItem(TEST_ACTIVE); setPayer(await freighterPayer()); },
@@ -58,7 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const stored = loadKeys().find((k) => k.label === label);
       if (!stored) throw new Error(`No "${label}" key on this device. Make one in the Keys tab.`);
       let kp: PqKeypair;
-      try { kp = await decryptKey(stored, passphrase); } catch { throw new Error('Wrong passphrase.'); }
+      try { kp = await decryptKey(stored, passphrase); } catch (e) { throw e instanceof Error && e.message ? e : new Error('Wrong passphrase.'); }
       setUnlocked((u) => ({ ...u, [label]: kp }));
       return kp;
     },
