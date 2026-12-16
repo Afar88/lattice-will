@@ -21,12 +21,12 @@ export function useAction() {
 
 const DAY = 86400;
 export const PERIODS: [string, number][] = [
-  ['2 minutes (demo)', TIMER.demo],
   ['30 days', 30 * DAY],
   ['90 days', 90 * DAY],
   ['6 months', TIMER.def],
   ['1 year', 365 * DAY],
   ['2 years', TIMER.max],
+  ['2 minutes (demo)', TIMER.demo],
 ];
 export const periodLabel = (p: number) => PERIODS.find(([, v]) => v === p)?.[0] ?? fmtDuration(p);
 
