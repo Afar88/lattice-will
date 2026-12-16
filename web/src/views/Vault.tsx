@@ -29,7 +29,10 @@ export function VaultCard({ vault, st, bal }: { vault: string; st: VaultState; b
     <Card>
       <div className="spread" style={{ marginBottom: 10 }}>
         <span className={`pill ${s.tone}`}>{s.label}</span>
-        <Addr value={vault} kind="contract" />
+        <span className="addr-block">
+          <span className="addr-label">Vault address</span>
+          <Addr value={vault} kind="contract" />
+        </span>
       </div>
       {bal && <div className="big-num">{fromStroops(bal.xlm)}<small>XLM</small></div>}
       {bal && bal.usdc > 0n && <div style={{ fontWeight: 650, fontSize: '1.15rem' }}>{fromStroops(bal.usdc)} <span className="muted">USDC</span></div>}
@@ -39,7 +42,13 @@ export function VaultCard({ vault, st, bal }: { vault: string; st: VaultState; b
           <div>
             <div style={{ fontWeight: 700 }}>{left > 0 ? `${fmtDuration(left)} left` : 'Timer ran out'}</div>
             <div className="muted" style={{ fontSize: '0.9rem' }}>Check-in timer: {periodLabel(Number(st.period))}{st.demo ? ' · demo vault' : ''}</div>
-            <div className="muted" style={{ fontSize: '0.9rem' }}>{st.heir_count ? `${st.heir_count} heir${st.heir_count > 1 ? 's' : ''} named` : 'No heirs yet'}</div>
+            <div className="muted" style={{ fontSize: '0.9rem' }}>
+              {left > 0
+                ? (st.heir_count
+                  ? `${st.heir_count} heir${st.heir_count > 1 ? 's' : ''} named · when this reaches zero, they can claim`
+                  : 'No heirs yet — name them so they can claim after this')
+                : (st.heir_count ? 'Timer ran out — your heirs can claim now' : 'Timer ran out — no heirs named')}
+            </div>
           </div>
         </div>
       )}
@@ -201,7 +210,7 @@ export default function Vault({ go }: { go: (t: string) => void }) {
               <div>
                 <p className="muted">Make a key called "new-owner" in the Keys tab, unlock it here, then switch. Both keys sign the change.</p>
                 <KeyUnlock label="new-owner" what="Unlock the new key you made in Keys." />
-                <Btn kind="ghost" className="btn-block" busy={busy === 'Key replaced'} disabled={!!busy || !unlocked['new-owner']} onClick={() => run('Key replaced', () => rotateOwner(payer, vault, owner, unlocked['new-owner']))}>Switch to new key</Btn>
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Key replaced'} disabled={!!busy || !unlocked['new-owner']} onClick={() => { if (!confirm('Replace your key now? The old key stops working immediately and the new key takes over.')) return; run('Key replaced', () => rotateOwner(payer, vault, owner, unlocked['new-owner'])); }}>Switch to new key</Btn>
               </div>
             </details>
           </Card>

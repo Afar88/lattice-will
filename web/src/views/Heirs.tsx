@@ -132,15 +132,18 @@ export default function Heirs() {
         {list.length > 1 && total !== 10_000 && <Note kind="warn">Shares add up to {(total / 100).toFixed(2)}%. They must make 100%.</Note>}
         {list.length > 0 && badPayout && <Note kind="info">Each heir needs a payout address before you save.</Note>}
         {(
-          <Btn className="btn-block" busy={busy === 'Heirs saved'} disabled={!owner || !!busy || (list.length > 0 && (total !== 10_000 || badPayout))} onClick={() => act('Heirs saved', async () => {
-            if (list.some((h) => h.kit && !h.downloaded) && !confirm('Some heir kits are not downloaded yet. Without the kit an heir cannot claim. Save anyway?')) throw new Error('Saving cancelled. Download the heir kits first.');
-            const heirs: HeirIn[] = list.map((h) => ({ pk: fromHex(h.pk), payout: h.payout, bps: list.length === 1 ? 10_000 : h.bps, kemPk: h.kemPk ? fromHex(h.kemPk) : null }));
-            checkHeirs(heirs);
-            const r = await setHeirs(payer, vault, owner!, heirs);
-            list.forEach((h) => saveName(h.pk, h.name));
-            await load();
-            return r;
-          })}>{list.length ? `Save ${list.length} heir${list.length > 1 ? 's' : ''} to my vault` : 'Remove all heirs'}</Btn>
+          <Btn className="btn-block" busy={busy === 'Heirs saved'} disabled={!owner || !!busy || (list.length > 0 && (total !== 10_000 || badPayout))} onClick={() => {
+            if (list.length === 0 && !confirm('Remove all heirs from this vault? This cannot be undone.')) return;
+            act('Heirs saved', async () => {
+              if (list.some((h) => h.kit && !h.downloaded) && !confirm('Some heir kits are not downloaded yet. Without the kit an heir cannot claim. Save anyway?')) throw new Error('Saving cancelled. Download the heir kits first.');
+              const heirs: HeirIn[] = list.map((h) => ({ pk: fromHex(h.pk), payout: h.payout, bps: list.length === 1 ? 10_000 : h.bps, kemPk: h.kemPk ? fromHex(h.kemPk) : null }));
+              checkHeirs(heirs);
+              const r = await setHeirs(payer, vault, owner!, heirs);
+              list.forEach((h) => saveName(h.pk, h.name));
+              await load();
+              return r;
+            });
+          }}>{list.length ? `Save ${list.length} heir${list.length > 1 ? 's' : ''} to my vault` : 'Remove all heirs'}</Btn>
         )}
         <p className="muted" style={{ fontSize: '0.85rem' }}>
           One heir takes over the whole vault with their own key. Two or more get their shares paid out and the vault closes.

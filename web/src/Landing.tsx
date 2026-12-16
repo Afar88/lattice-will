@@ -51,8 +51,8 @@ export default function Landing() {
 
         <header className="hero">
           <Crystal />
-          <h1>Lattice Will</h1>
-          <p className="tagline">A quantum-safe vault and will for your Stellar funds.</p>
+          <h1>A quantum-safe vault and will for your Stellar funds</h1>
+          <p className="tagline">Your funds sit in a vault only your post-quantum key can spend — and if you go silent, your heirs can claim them.</p>
           <div className="cta">
             <a className="btn btn-primary" href="/app">Open the app</a>
             <a className="btn btn-ghost" href="#how">How it works</a>
@@ -103,7 +103,7 @@ export default function Landing() {
 
         <section className="section" id="numbers">
           <h2>Real numbers from testnet</h2>
-          <p className="lead">Measured on Stellar testnet (test XLM, current contracts). Every figure links to its transaction.</p>
+          <p className="lead">Measured on Stellar testnet (test XLM) with the v2 contracts; v3 runs the same operations. Every figure links to its transaction.</p>
           <div className="grid three">
             {NUMBERS.map((n) => (
               <a key={n.tx} className="glass card" href={txLink(n.tx)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
