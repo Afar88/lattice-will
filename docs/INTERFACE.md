@@ -152,6 +152,7 @@ Holds no funds: transfers go straight from the user to the vault.
 | `open_claim` | `heir_index: u32, heir_sig` | — | heir `heir_index` |
 | `finish_claim` | `heir_index: u32, tokens: Vec<Address>, heir_sig` | — | heir `heir_index` (any listed heir, not only the opener) |
 | `distribute` | `token: Address` | — | none (anyone; only after the vault closed) |
+| `refresh` | — | — | none (anyone; public maintenance, see below) |
 | `state` | — | `VaultState` | none (read) |
 | `owner_pk` | — | `BytesN<1952>` | none (read) |
 | `heirs` | — | `Vec<Heir>` | none (read) |
@@ -185,6 +186,12 @@ on the XLM / USDC SAC.
 - Each SAC payout to a classic `G…` payout address needs that account to exist and, for
   USDC, to have a USDC trustline. Otherwise the whole `finish_claim` fails and can be
   retried once fixed (the claim stays open).
+- **Storage lifetime vs. long silence timers.** Soroban caps storage entries at ~180 days of
+  ledgers (`TTL_EXTEND_TO = 3,110,400`); timers can run to 2 years. An unauthenticated
+  `refresh()` lets anyone (e.g. a watcher, or the heir) re-`bump()` the vault, heir list
+  and letters before archiving. Without it, a vault can be lost to archiving during a
+  silence; with it, one cheap tx by anyone keeps it alive. `refresh` is safe: it spends only
+  the caller's fee and changes no state.
 
 ### Sealed letters
 
