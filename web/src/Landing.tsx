@@ -2,12 +2,16 @@ import { useEffect } from 'react';
 import { Gem } from './components/ui';
 import { txLink } from './lib/config';
 
-// Real Stellar testnet measurements. Sources: web/scripts/WEB_TESTNET_RUN.md (web client run, v1 contracts)
-// and docs/TESTNET_RUN.md on the contracts branch (ML-DSA-65 vs Ed25519 verify probe).
+// Real Stellar testnet measurements, v2 contracts (factory CAC5TQQW…GYH3, frozen for the demo).
+// Sources: web/scripts/WEB_TESTNET_RUN.md (web client run, 2026-12-15) for everything except spend,
+// which is from docs/TESTNET_RUN.md (v2 contract run). Verify probe also from docs/TESTNET_RUN.md.
 const NUMBERS = [
-  { what: 'One tap: make your vault and move funds in', fee: '≈ 3.79', note: 'one time, mostly storage rent', tx: 'fe709021ae9a34d3607a45f56eb3433ba22e706243bf10bbdbd13021417b3182' },
-  { what: "Check in (\u201cI'm still here\u201d)", fee: '≈ 0.0013', note: 'signed with your quantum-safe key', tx: '2a4389fdf88121e6251a3906aa36444214b9644655c8196134c39314fd15b3e6' },
-  { what: 'Spend from your vault', fee: '≈ 0.0018', note: 'signed with your quantum-safe key', tx: 'fb04767adb8664a90637e6c295675655004273586fa0baddc8ead2798ccb2365' },
+  { what: 'One tap: make your vault and move funds in', fee: '≈ 2.20', note: 'one time, mostly storage rent; heirs added next', tx: '2b63f26423f7361d59772d9d6e83ae4b6487ae99abe3b624832d1010ccbd3a64' },
+  { what: 'Name 2 heirs (60/40) with letter keys', fee: '≈ 5.85', note: 'stores 2 ML-DSA + 2 ML-KEM keys on chain', tx: '79130d941d003972ff4d4cf4493e8b0d1e2e03d825e44fcbeb57665352a2b653' },
+  { what: 'Seal a letter to one heir', fee: '≈ 1.15', note: '1.2 KB sealed letter, stored on chain', tx: 'c2995083d661ae6f9d9e014c6b0703bddb4a5ec5a5218bda59357a21cdfca8d7' },
+  { what: "Check in (\u201cI'm still here\u201d)", fee: '≈ 0.0013', note: 'signed with your quantum-safe key', tx: '0b07fb26d9e8ffdf164274da254b82daa1a90999927b33302ada110ff4d8cfe7' },
+  { what: 'Spend from your vault', fee: '≈ 0.0018', note: 'signed with your quantum-safe key', tx: 'c9ddd20f05b1a2db5d62580b7809bf280cce05cb07d9d778d909ab0bcca190f7' },
+  { what: 'Heir opens a claim', fee: '≈ 0.082', note: 'finishing the split after the timer: ≈ 0.0021', tx: 'eb33e054a126a07266e19e133a971acf57dd47237d4d477e0c3469e892c3b2c1' },
 ];
 const VERIFY = {
   ml: { fee: '0.0014316', tx: 'e4a3e16c810ea64ac1d67d28ac5dd19bb5421f695801f0e74b78dafccc55fa8d' },
@@ -99,7 +103,7 @@ export default function Landing() {
 
         <section className="section" id="numbers">
           <h2>Real numbers from testnet</h2>
-          <p className="lead">Measured on Stellar testnet. Every figure links to its transaction.</p>
+          <p className="lead">Measured on Stellar testnet (test XLM, current contracts). Every figure links to its transaction.</p>
           <div className="grid three">
             {NUMBERS.map((n) => (
               <a key={n.tx} className="glass card" href={txLink(n.tx)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -112,7 +116,7 @@ export default function Landing() {
           <div className="glass card" style={{ marginTop: 16 }}>
             <h3>What post-quantum costs on chain</h3>
             <p>One ML-DSA-65 signature check costs <a href={txLink(VERIFY.ml.tx)} target="_blank" rel="noreferrer">{VERIFY.ml.fee} XLM</a> in a test contract, against <a href={txLink(VERIFY.ed.tx)} target="_blank" rel="noreferrer">{VERIFY.ed.fee} XLM</a> for Ed25519: about 6× more, still a fraction of a cent. The signature is bigger too: 3,309 bytes against 64.</p>
-            <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>Naming heirs and storing letters costs more (a few test XLM) because their keys and letters are stored on chain.</p>
+            <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>Naming heirs and sealing letters cost more because post-quantum keys and letters are stored on chain and pay storage rent. Testnet fees; mainnet fees may differ.</p>
           </div>
         </section>
 

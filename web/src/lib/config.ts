@@ -1,4 +1,4 @@
-// Testnet only. IDs come from docs/INTERFACE.md v2 (contracts branch).
+// Testnet only. IDs come from docs/INTERFACE.md v2 (contracts branch, tag demo-freeze-2026-12-16).
 export const NETWORK = {
   name: 'testnet',
   passphrase: 'Test SDF Network ; September 2015',
@@ -8,13 +8,24 @@ export const NETWORK = {
   explorer: 'https://stellar.expert/explorer/testnet',
 };
 
+// FROZEN FOR DEMO (2026-12-16, git tag demo-freeze-2026-12-16). No new contract deploys.
+// This is the one place the app takes its factory and vault Wasm from; there is no env override,
+// so every build talks to the same contracts as the README and docs/TESTNET_RUN.md.
+export const FROZEN = {
+  tag: 'demo-freeze-2026-12-16',
+  factory: 'CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3',
+  factoryDeployTx: '52e3a76f4953d8c37ad0d5528a673de2a02db709b5dc7cde4004f5f5ca8f19fd',
+  // sha256 of the vault Wasm the factory deploys per user
+  vaultWasm: 'f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b',
+  vaultWasmUploadTx: '29ea99e9e5bc92e87fd780a9017f49f3c5a4b349d40910dd229c89daae1bd0f5',
+} as const;
+
 export const CONTRACTS = {
-  factory: import.meta.env?.VITE_FACTORY_ID ?? 'CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3',
+  factory: FROZEN.factory,
   xlm: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
   usdc: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
 };
-// Vault Wasm the v2 factory deploys (sha256).
-export const VAULT_WASM = 'f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b';
+export const VAULT_WASM = FROZEN.vaultWasm;
 export const MAX_HEIRS = 5;
 export const LETTER_MAX = 6144;
 export const USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';

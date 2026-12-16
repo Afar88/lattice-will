@@ -48,7 +48,7 @@ The built app (`vite preview`) was driven through the real UI with a fresh test 
 
 ## Previous run (v1 contracts, single heir)
 
-Kept because the landing page cites these numbers.
+Superseded: the landing page now cites the v2 run above. Kept for the record.
 
 Earlier real Stellar **testnet** run of `web/scripts/web-e2e.ts`, which drives the web app's own client (`src/lib/vault.ts`) against Devin's factory `CDC2NOCJRTTLJVYWPTSP6K22NKKIEFGCAU56ZGW35Q75OV7F4UXH2BUN`. Fresh **TEST WALLETS**, testnet only.
 
