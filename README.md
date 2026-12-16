@@ -127,7 +127,7 @@ early `finish_claim` rejected (`TimerRunning`), 60/40 split paid exactly, closed
 actions (`VaultClosed`), letter read back from chain and decrypted only by the right heir's ML-KEM key,
 and the web client reproduces all three pinned digest vectors from the contract tests.
 
-## Run it
+## How to run
 
 ### Web app (`/web`)
 
@@ -148,16 +148,19 @@ the 24 words), choose the 2-minute demo timer, one-tap move, add heirs, seal a l
 ### Contracts
 
 Rust / Soroban SDK, in `/contracts` on `main`: `contracts/factory`, `contracts/vault`,
-`contracts/mldsa-probe`. The deployed testnet contracts are v2; a v3 with a public
-`refresh()` entry point is being hardened (see PRs) so abandoned vaults stay readable
-through silence timers longer than Soroban's ~180-day entry TTL.
+`contracts/mldsa-probe`. The deployed testnet contracts are **v3** — factory
+`CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK`, vault wasm
+`a18fd249d84af9867ac19a0966a46c33f40f00451bff21d0997c1c163b5fcc36`, probe
+`CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V` — listed with deployment
+tx hashes in "Deployed contracts (testnet, v3)" above. v3 adds a public `refresh()`
+entry point so abandoned vaults stay readable past Soroban's ~180-day entry TTL.
 
 ```sh
 rustup target add wasm32v1-none
 stellar contract build                     # Wasm into target/wasm32v1-none/release
 cargo test                                 # contract tests
 cd scripts && npm ci && node vectors.mjs   # JS client digest vectors pinned by the tests
-node e2e.mjs <factoryId> <probeId>         # full testnet run with fresh TEST WALLETS
+node e2e.mjs CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V   # full testnet run with fresh TEST WALLETS
 ```
 
 ## Known limitations
