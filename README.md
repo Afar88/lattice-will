@@ -6,6 +6,7 @@ Live app: **https://lattice-will.vercel.app/** (landing) · **https://lattice-wi
 
 > Stellar **testnet only**. Not audited. Never use real funds. Built for Stellar Hacks: Full Orbit (DoraHacks).
 
+<<<<<<< HEAD
 Your XLM and USDC move into your own vault contract. From then on only your **ML-DSA-65** key
 (NIST FIPS 204, post-quantum) can spend them, and the contract checks that signature itself.
 You name up to **5 heirs**, each with a share and an optional **sealed letter** (ML-KEM-768).
@@ -199,3 +200,29 @@ vault, multi-heir shares, ML-KEM sealed letters, and a one-tap move from a class
 - `/web`: the web app (Vite + React + TypeScript), deployed to Vercel from the `web-app` branch.
 - `/contracts`, `/docs`, `/scripts`: contracts, interface and testnet runs (see the
   [`demo-freeze-2026-12-16`](https://github.com/Afar88/lattice-will/tree/demo-freeze-2026-12-16) tag).
+=======
+- `/contracts`: factory and vault contracts
+- `/web`: web app
+
+## Contracts
+
+Rust / Soroban SDK 30, in `/contracts`. Full interface: [`docs/INTERFACE.md`](docs/INTERFACE.md).
+Measured testnet fees and sizes: [`docs/TESTNET_RUN.md`](docs/TESTNET_RUN.md).
+
+| Crate | What it does |
+|---|---|
+| `contracts/factory` | Deploys one vault per user at a deterministic C address and moves the user's XLM / USDC into it in the same tx. Holds no funds. |
+| `contracts/vault` | Holds the funds. ML-DSA-65 owner key signs every action. Up to 5 heirs with shares in basis points and optional ML-KEM-768 keys, a sealed letter per heir, a silence timer, heir claims, split payout or takeover. |
+| `contracts/mldsa-probe` | Tiny contract used to confirm CAP-87 ML-DSA-65 verification on testnet and to benchmark it against Ed25519. |
+
+Testnet (v2): factory `CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3`, vault Wasm `f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b`.
+
+```sh
+rustup target add wasm32v1-none
+stellar contract build              # Wasm into target/wasm32v1-none/release
+cargo test                          # contract tests (factory tests use the built vault Wasm)
+cargo clippy --all-targets -- -D warnings
+cd scripts && npm ci && node vectors.mjs   # JS client digest vectors pinned by the tests
+node e2e.mjs                        # full testnet run with fresh TEST WALLETS
+```
+>>>>>>> origin/main
