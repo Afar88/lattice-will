@@ -1,0 +1,58 @@
+{
+  "factory": "CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3",
+  "vault": "CBDLWAVMZYQQAKAZI6OC53E2X2P7UOSXGV5ECVSZTWDSECFZJPZRAU6P",
+  "user": "GB5HQBVESKUIGGW5ZWWPCLQMXA4AGBAD5GCTGWKOD6RIRXMIYHWMXJCH",
+  "heirPayer": "GDENRGKA7HOSQQVSALGYWT6GULJFCMYEUJRXOBAPWYCI6KDBUWORRGL7",
+  "payouts": [
+    "GA7MAYX5SAOLMKBZXMTILEICSGLOMWNS7XXYIYO5VPMKYBJBQZH6FHNU",
+    "GDQFZE2DU53JUEULSW3NROG4RWK33WFZD3X4JNF7XDDSG6U4ANM3O5ML"
+  ],
+  "rows": [
+    {
+      "step": "create + one-tap move (100 XLM)",
+      "hash": "2b63f26423f7361d59772d9d6e83ae4b6487ae99abe3b624832d1010ccbd3a64",
+      "fee": 22049735,
+      "bytes": 11924
+    },
+    {
+      "step": "set_heirs (2 heirs 60/40 + KEM keys)",
+      "hash": "79130d941d003972ff4d4cf4493e8b0d1e2e03d825e44fcbeb57665352a2b653",
+      "fee": 58547476,
+      "bytes": 10296
+    },
+    {
+      "step": "set_letter heir 1 (1204 B sealed)",
+      "hash": "c2995083d661ae6f9d9e014c6b0703bddb4a5ec5a5218bda59357a21cdfca8d7",
+      "fee": 11510539,
+      "bytes": 5120
+    },
+    {
+      "step": "check_in",
+      "hash": "0b07fb26d9e8ffdf164274da254b82daa1a90999927b33302ada110ff4d8cfe7",
+      "fee": 12757,
+      "bytes": 3896
+    },
+    {
+      "step": "open_claim (heir 1)",
+      "hash": "eb33e054a126a07266e19e133a971acf57dd47237d4d477e0c3469e892c3b2c1",
+      "fee": 823756,
+      "bytes": 3908
+    },
+    {
+      "step": "finish_claim (2-heir split, vault closes)",
+      "hash": "54b3c9ed7cfaa09a14f4b94d46961250b3baba9186fa5d9b12a06c4da845e6a0",
+      "fee": 21223,
+      "bytes": 4200
+    }
+  ],
+  "checks": [
+    "set_heirs digest matches vault.digest() on chain (c8fe9dad9110f568…)",
+    "heirs() reads back 2 heirs, bps 6000/4000, kem_pk 1184/1184 bytes",
+    "early finish_claim rejected: \"The owner's timer has not run out yet. Try again after it does.\"",
+    "split of 100 XLM: heir 0 got 60 (60%), heir 1 got 40 (40%)",
+    "vault closed = true, vault XLM left = 0",
+    "letter(1) read from chain (1204 B) and decrypted with heir 1's ML-KEM-768 key",
+    "heir 0 key cannot open heir 1 letter"
+  ],
+  "at": "2026-12-15T13:19:00.321Z"
+}
