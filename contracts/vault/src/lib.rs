@@ -273,16 +273,21 @@ fn bump_entry(env: &Env, k: &Key) {
 
 /// Keeps the vault, heir list and letters alive while the owner is active.
 fn bump(env: &Env) {
+    extend_storage(env, TTL_THRESHOLD);
+}
+
+fn extend_storage(env: &Env, threshold: u32) {
     env.storage()
         .instance()
-        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        .extend_ttl(threshold, TTL_EXTEND_TO);
+    let store = env.storage().persistent();
     let count: u32 = env.storage().instance().get(&Key::HeirCount).unwrap_or(0);
     if count > 0 {
-        bump_entry(env, &Key::Heirs);
+        store.extend_ttl(&Key::Heirs, threshold, TTL_EXTEND_TO);
     }
     for i in 0..count {
-        if env.storage().persistent().has(&Key::Letter(i)) {
-            bump_entry(env, &Key::Letter(i));
+        if store.has(&Key::Letter(i)) {
+            store.extend_ttl(&Key::Letter(i), threshold, TTL_EXTEND_TO);
         }
     }
 }
@@ -661,6 +666,14 @@ impl Vault {
             panic_with_error!(&env, Error::VaultOpen);
         }
         pay_out(&env, &token, &heirs(&env));
+    }
+
+    /// Keeps the vault, heir list and letters alive. Public and unauthenticated:
+    /// the fee payer does a service to the heirs, who may need the storage to
+    /// survive a silence timer longer than Soroban's ~180-day entry TTL.
+    pub fn refresh(env: Env) {
+        // A scheduled renewal must work before the normal seven-day window.
+        extend_storage(&env, TTL_EXTEND_TO);
     }
 
     /// Owner key hash, heirs count, timer, claim and nonce in one read.

@@ -1167,3 +1167,67 @@ fn set_letter_digest_matches_js_client_vector() {
 
 const SET_HEIRS_VECTOR: &str = "ff4bce82cdf8c9a1a68c9f13f0166563e7bd3b2a20e3ad38f23247b9bebb81ce";
 const SET_LETTER_VECTOR: &str = "b5cc6f2f5ab80f5f7a5b4ba2db77aed7b010d26d658bc4ffdd6461b7fb9a6c85";
+
+// ---- refresh: anyone can keep an abandoned vault's storage alive -----------
+
+fn instance_ttl(env: &Env, vault: &Address) -> u32 {
+    use soroban_sdk::testutils::storage::Instance as _;
+    env.as_contract(vault, || env.storage().instance().get_ttl())
+}
+
+#[test]
+fn refresh_extends_ttl_without_owner_or_heir_key() {
+    let s = setup();
+    let vault = s.vault.address.clone();
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let blob = Bytes::from_slice(&s.env, &[42; 64]);
+    s.set_letter(0, &blob);
+    s.open_claim(0);
+    let before = s.vault.state();
+    let full = instance_ttl(&s.env, &vault);
+    s.env.ledger().with_mut(|l| l.sequence_number += full - 100);
+    assert_eq!(instance_ttl(&s.env, &vault), 100);
+    s.vault.refresh();
+    assert_eq!(instance_ttl(&s.env, &vault), full);
+    s.env.as_contract(&vault, || {
+        let store = s.env.storage().persistent();
+        assert_eq!(store.get_ttl(&Key::Heirs), full);
+        assert_eq!(store.get_ttl(&Key::Letter(0)), full);
+    });
+    assert_eq!(s.vault.state(), before);
+    assert_eq!(s.vault.letter(&0), Some(blob));
+}
+
+#[test]
+fn refresh_keeps_ttl_fed_over_a_long_silence() {
+    let s = setup();
+    let vault = s.vault.address.clone();
+    s.check_in();
+    let full = instance_ttl(&s.env, &vault);
+    // Simulate years of silence: refresh every ~5 months (150 days of ledgers).
+    for _ in 0..10 {
+        s.env.ledger().with_mut(|l| {
+            l.sequence_number += 2_592_000;
+            l.timestamp += 150 * 86_400;
+        });
+        s.vault.refresh();
+        assert!(instance_ttl(&s.env, &vault) > full - 120_960);
+    }
+    // The heir can still open a claim after years of owner silence.
+    s.open_claim(0);
+}
+
+#[test]
+fn refresh_works_on_a_closed_vault() {
+    let s = setup_with(&[5_000, 5_000]);
+    s.fund(&s.xlm, 1_000);
+    s.inherit();
+    let closed = s.vault.state();
+    assert!(closed.closed);
+    let full = instance_ttl(&s.env, &s.vault.address);
+    s.env.ledger().with_mut(|l| l.sequence_number += 1_000);
+    s.vault.refresh();
+    assert_eq!(instance_ttl(&s.env, &s.vault.address), full);
+    assert_eq!(s.vault.state(), closed);
+    s.vault.distribute(&s.xlm);
+}
