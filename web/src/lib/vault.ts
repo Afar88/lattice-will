@@ -212,10 +212,19 @@ export async function classicBalances(address: string) {
   return { xlm, usdc: usdcLine?.balance ?? '0', hasUsdcLine: !!usdcLine };
 }
 
-export const toStroops = (s: string) => {
-  const [w, f = ''] = s.trim().split('.');
-  return BigInt(w || '0') * STROOPS + BigInt((f + '0000000').slice(0, 7));
-};
+/** Parse an amount someone typed into stroops, before any tx is built from it. */
+export function toStroops(s: string): bigint {
+  const t = s.trim();
+  if (!t) return 0n;
+  const m = /^(\d*)(?:\.(\d+))?$/.exec(t);
+  if (!m) {
+    if (t.startsWith('-')) throw new Error('Amounts cannot be negative.');
+    throw new Error(`"${t}" is not a valid amount. Enter a plain number, like 12 or 12.5.`);
+  }
+  const f = m[2] ?? '';
+  if (f.length > 7) throw new Error(`"${t}" has more than 7 decimal places; amounts only go to 7.`);
+  return BigInt(m[1] || '0') * STROOPS + BigInt((f + '0000000').slice(0, 7));
+}
 export const fromStroops = (n: bigint) => {
   const neg = n < 0n; const v = neg ? -n : n;
   const f = (v % STROOPS).toString().padStart(7, '0').replace(/0+$/, '');

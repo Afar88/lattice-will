@@ -1,26 +1,13 @@
 import { useState, type ReactNode } from 'react';
+import { StrKey } from '@stellar/stellar-sdk';
 import { useSession } from '../lib/useSession';
 import { loadKeys, type PqKeypair } from '../lib/pq';
 import { accountLink, contractLink, txLink } from '../lib/config';
 import type { TxResult } from '../lib/vault';
 import { short } from '../lib/hooks';
+import { Gem } from './Gem';
 
-export function Gem({ size = 40 }: { size?: number }) {
-  return (
-    <svg className="gem" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e9fbff" /><stop offset="1" stopColor="#8fdcec" /></linearGradient>
-        <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#efe7ff" /><stop offset="1" stopColor="#9f86f0" /></linearGradient>
-        <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d4fe0" /><stop offset="1" stopColor="#2d6fbf" /></linearGradient>
-      </defs>
-      <path d="M32 3 L58 22 L32 61 L6 22 Z" fill="url(#g3)" />
-      <path d="M32 3 L46 22 L32 61 Z" fill="url(#g2)" opacity=".9" />
-      <path d="M32 3 L18 22 L32 61 Z" fill="url(#g1)" opacity=".95" />
-      <path d="M6 22 L58 22 L46 22 L32 3 L18 22 Z" fill="#fff" opacity=".55" />
-      <path d="M18 22 L32 61 L46 22 Z" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1" />
-    </svg>
-  );
-}
+export { Gem };
 
 export function Spinner({ dark }: { dark?: boolean }) { return <span className={`spinner${dark ? ' dark' : ''}`} aria-label="Working" />; }
 
@@ -37,13 +24,17 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 
-/** Truncated address with copy + explorer link. */
+/** Truncated address with copy + explorer link. Free-text input can end up here,
+ *  so the link is only rendered when the value is a real StrKey; otherwise plain text. */
 export function Addr({ value, kind }: { value: string; kind?: 'contract' | 'account' }) {
   const [copied, setCopied] = useState(false);
   const k = kind ?? (value.startsWith('C') ? 'contract' : 'account');
+  const valid = k === 'contract' ? StrKey.isValidContract(value) : StrKey.isValidEd25519PublicKey(value);
   return (
     <span className="addr">
-      <a className="mono" href={k === 'contract' ? contractLink(value) : accountLink(value)} target="_blank" rel="noreferrer" title={value}>{short(value)}</a>
+      {valid
+        ? <a className="mono" href={k === 'contract' ? contractLink(value) : accountLink(value)} target="_blank" rel="noreferrer" title={value}>{short(value)}</a>
+        : <code className="mono" title={value}>{short(value)}</code>}
       <button type="button" onClick={async () => { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy'}</button>
     </span>
   );

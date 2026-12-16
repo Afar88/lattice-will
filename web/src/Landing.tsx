@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Gem } from './components/ui';
+import { Gem } from './components/Gem';
 import { txLink } from './lib/config';
 
 // Real Stellar testnet measurements, v2 contracts (factory CAC5TQQW…GYH3, frozen for the demo).

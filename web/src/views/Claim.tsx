@@ -103,6 +103,7 @@ export default function Claim() {
           <Btn kind="quiet" className="btn-sm" onClick={() => { setKit(null); setKeys(null); setLetter(null); }}>Close kit</Btn>
         </div>
         <Field label="Vault"><input className="input mono" placeholder="C…" value={vault} onChange={(e) => setVault(e.target.value.trim())} /></Field>
+        {vault && !StrKey.isValidContract(vault) && <Note kind="warn">That doesn't look like a vault address. It should be 56 characters and start with C.</Note>}
         {heirs && heirs.length > 1 && (
           <Field label="Your heir number">
             <select className="input" value={idx} onChange={(e) => setIdx(Number(e.target.value))}>

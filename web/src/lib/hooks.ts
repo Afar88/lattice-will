@@ -1,5 +1,5 @@
 // Non-component helpers shared by the views (kept out of .tsx files for fast refresh).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONTRACTS, TIMER } from './config';
 import { fmtDuration, secondsLeft, tokenBalance, vaultState, type TxResult, type VaultState } from './vault';
 
@@ -44,14 +44,25 @@ async function fetchView(vault: string): Promise<View> {
 export function useVaultView(vault: string) {
   const [view, setView] = useState<View | null>(null);
   const [, tick] = useState(0);
+  const zeroFetched = useRef<bigint | null>(null); // the deadline we already refetched at
   useEffect(() => {
     if (!vault) return;
+    zeroFetched.current = null;
     let live = true;
     fetchView(vault).then((v) => { if (live) setView(v); });
     return () => { live = false; };
   }, [vault]);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   const cur = view && view.vault === vault ? view : null;
+  // When the countdown reaches zero, fetch once more so "claimable" flips without a manual reload.
+  const atZero = vault && cur?.st && !cur.err && secondsLeft(cur.st) === 0 ? cur.st.deadline : null;
+  useEffect(() => {
+    if (atZero == null || zeroFetched.current === atZero) return;
+    zeroFetched.current = atZero;
+    let live = true;
+    fetchView(vault).then((v) => { if (live) setView(v); });
+    return () => { live = false; };
+  }, [vault, atZero]);
   const load = async () => { if (vault) setView(await fetchView(vault)); };
   return { st: cur?.st ?? null, bal: cur?.bal ?? null, err: cur?.err ?? '', loading: !!vault && !cur, load };
 }

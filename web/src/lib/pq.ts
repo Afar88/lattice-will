@@ -55,7 +55,11 @@ export function keypairFromWords(text: string): PqKeypair {
 }
 
 export const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-export const fromHex = (h: string) => new Uint8Array((h.match(/.{2}/g) ?? []).map((x) => parseInt(x, 16)));
+/** Hex from a kit or backup file. Fails with a clear message instead of NaN bytes. */
+export function fromHex(h: string): Uint8Array {
+  if (!/^(?:[0-9a-fA-F]{2})+$/.test(h)) throw new Error('This data is not valid hex, so the kit or backup looks damaged or was edited by hand.');
+  return new Uint8Array((h.match(/.{2}/g) ?? []).map((x) => parseInt(x, 16)));
+}
 
 async function deriveKey(passphrase: string, salt: Uint8Array) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase) as Uint8Array<ArrayBuffer>, 'PBKDF2', false, ['deriveKey']);
@@ -92,9 +96,18 @@ export async function encryptKey(label: string, kp: PqKeypair, passphrase: strin
 }
 
 export async function decryptKey(s: StoredKey, passphrase: string): Promise<PqKeypair> {
-  const key = await deriveKey(passphrase, fromHex(s.salt));
-  const sk = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromHex(s.iv) as Uint8Array<ArrayBuffer> }, key, fromHex(s.ct) as Uint8Array<ArrayBuffer>));
-  return { publicKey: fromHex(s.publicKey), secretKey: sk };
+  const salt = fromHex(s.salt), iv = fromHex(s.iv), ct = fromHex(s.ct); // hex errors carry their own message
+  const key = await deriveKey(passphrase, salt);
+  let sk: Uint8Array;
+  try {
+    sk = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as Uint8Array<ArrayBuffer> }, key, ct as Uint8Array<ArrayBuffer>));
+  } catch { throw new Error('Wrong passphrase.'); }
+  // Catch a tampered or stale entry here, not later on chain with "signature did not match".
+  const publicKey = fromHex(s.publicKey);
+  let derived: Uint8Array;
+  try { derived = ml_dsa65.getPublicKey(sk); } catch { throw new Error('This key did not open cleanly: its stored entry looks damaged. Restore it from your 24 words or a backup file.'); }
+  if (toHex(derived) !== toHex(publicKey)) throw new Error('This key did not open cleanly: its secret does not match its public key. Restore it from your 24 words or a backup file.');
+  return { publicKey, secretKey: sk };
 }
 
 const STORE = 'lattice-will.keys';

@@ -9,7 +9,7 @@ export default function Keys() {
   const { unlocked } = useSession();
   const [keys, setKeys] = useState(loadKeys());
   const [label, setLabel] = useState(loadKeys().some((k) => k.label === 'owner') ? 'new-owner' : 'owner');
-  const [pass, setPass] = useState('');
+  const [pass, setPass] = useState(''), [pass2, setPass2] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [words, setWords] = useState('');
@@ -25,7 +25,7 @@ export default function Keys() {
   async function saveNew() {
     setBusy(true);
     saveKey(await encryptKey(label, keypairFromWords(words), pass));
-    setKeys(loadKeys()); setPass(''); setWords(''); setBusy(false); setMsg(`Made your ${label} key. You can also download a backup file.`);
+    setKeys(loadKeys()); setPass(''); setPass2(''); setWords(''); setBusy(false); setMsg(`Made your ${label} key. You can also download a backup file.`);
   }
   async function restore() {
     setRErr(''); setMsg('');
@@ -48,7 +48,7 @@ export default function Keys() {
           <div className="heir" key={k.label}>
             <div className="spread">
               <div>
-                <div style={{ fontWeight: 700 }}>{LABELS[k.label] ?? k.label} {unlocked[k.label] && <span className="pill ok">Unlocked</span>}</div>
+                <div style={{ fontWeight: 700 }}>{LABELS[k.label] ?? k.label} {unlocked[k.label] ? <span className="pill ok">Unlocked</span> : <span className="pill soft">Locked</span>}</div>
                 <code className="muted">{k.publicKey.slice(0, 20)}…</code>
               </div>
             </div>
@@ -94,7 +94,9 @@ export default function Keys() {
           <select className="input" value={label} onChange={(e) => setLabel(e.target.value)}>{Object.entries(LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </Field>
         <Field label="Passphrase" hint="At least 8 characters."><input className="input" type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} /></Field>
-        <button className="btn btn-ghost btn-block" type="button" disabled={busy || pass.length < 8} onClick={create}>{busy && <Spinner dark />}Make key</button>
+        <Field label="Repeat passphrase"><input className="input" type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} /></Field>
+        {pass2 && pass !== pass2 && <Note kind="warn">The passphrases don't match yet.</Note>}
+        <button className="btn btn-ghost btn-block" type="button" disabled={busy || pass.length < 8 || pass !== pass2} onClick={create}>{busy && <Spinner dark />}Make key</button>
         </>}
         <p className="muted" style={{ fontSize: '0.85rem', marginTop: 10 }}>Heirs don't need a key from here: you make their kits on the Heirs tab.</p>
       </Card>
