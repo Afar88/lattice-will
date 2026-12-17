@@ -6,7 +6,6 @@ import Claim from './views/Claim';
 import Keys from './views/Keys';
 import { SessionProvider } from './lib/session';
 import { WalletChip } from './components/ui';
-import { Gem } from './components/Gem';
 
 const I = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const TABS = {
@@ -30,7 +29,7 @@ export default function App() {
       <div className="prism" />
       <div className="app">
         <header className="topbar">
-          <a className="brand" href="/"><Gem /><span className="brand-name">Lattice Will</span></a>
+          <a className="brand" href="/"><img src="/logo.png" alt="Lattice Will logo" className="brand-logo" /><span className="brand-name">Lattice Will</span></a>
           <WalletChip />
         </header>
         <nav className="tabbar glass" aria-label="Sections">
