@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Gem } from './components/Gem';
 import { txLink } from './lib/config';
 
 // Real Stellar testnet measurements, v2 contracts (factory CAC5TQQW…GYH3, frozen for the demo).
@@ -18,26 +17,6 @@ const VERIFY = {
   ed: { fee: '0.0002406', tx: '35b3168fa3e4e721b1cdae50bdda36222d65db79f4f9dd10bc692b176ca67e60' },
 };
 
-function Crystal() {
-  return (
-    <svg className="crystal" viewBox="0 0 120 120" aria-hidden="true">
-      <defs>
-        <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#9fe3ef" /></linearGradient>
-        <linearGradient id="c2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f3edff" /><stop offset="1" stopColor="#a48cf2" /></linearGradient>
-        <linearGradient id="c3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6d4fe0" /><stop offset="1" stopColor="#1f8fa6" /></linearGradient>
-        <linearGradient id="c4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffd6f2" stopOpacity=".7" /><stop offset=".5" stopColor="#c9f3ff" stopOpacity=".7" /><stop offset="1" stopColor="#e2d7ff" stopOpacity=".7" /></linearGradient>
-      </defs>
-      <path d="M60 6 L104 40 L60 114 L16 40 Z" fill="url(#c3)" />
-      <path d="M60 6 L82 40 L60 114 Z" fill="url(#c2)" />
-      <path d="M60 6 L38 40 L60 114 Z" fill="url(#c1)" />
-      <path d="M16 40 L38 40 L60 6 Z" fill="#fff" opacity=".7" />
-      <path d="M104 40 L82 40 L60 6 Z" fill="#e9e2ff" opacity=".8" />
-      <path d="M16 40 L104 40" stroke="url(#c4)" strokeWidth="3" />
-      <path d="M38 40 L60 114 L82 40" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
 export default function Landing() {
   useEffect(() => { document.title = 'Lattice Will · a quantum-safe vault and will for your Stellar funds'; }, []);
   return (
@@ -45,12 +24,12 @@ export default function Landing() {
       <div className="prism" />
       <div className="land">
         <nav className="land-nav">
-          <a className="brand" href="/"><Gem size={30} />Lattice Will</a>
+          <a className="brand" href="/"><img src="/logo.png" alt="Lattice Will logo" className="brand-logo" />Lattice Will</a>
           <a className="btn btn-ghost btn-sm" href="/app">Open the app</a>
         </nav>
 
         <header className="hero">
-          <Crystal />
+          <img src="/logo.png" alt="" className="hero-logo" />
           <h1>A quantum-safe vault and will for your Stellar funds</h1>
           <p className="tagline">Your funds sit in a vault only your post-quantum key can spend — and if you go silent, your heirs can claim them.</p>
           <div className="cta">
