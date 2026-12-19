@@ -1,0 +1,51 @@
+TEST userA: GBULELLORZ64EZB3A6TAFDICUWKQPRT56MHE6D3NEE6J54QRSEM3RWPR userB: GCIBIREVJK3RFMQREZBLLEOUUKNKCGN3QNJHFQIAWL5H5Y6W44DK2B2E heir fee payer: GBCZI6LCFOSNHHGDRP2LYSLZSOEAX7YQRO5G4DRXCXFJPMPMLYHEZJ3C
+classic: trustline+buy USDC        065560b542f025391268034850a64a9832a68af7d15a507313bfcad0913a9a7c fee=200 env=332B
+factory.create (one tap, 1 heir)   44cf251cbe8aa0ae758f57887c7927b8d5c01243761e26afd02ac9b9ebb0f8fd fee=84760695 env=16764B
+factory.move_funds                 f2c8ff8b415bdc31fbb60a1992302bcd5a1042e1b1f46aa85b0036d75af28f28 fee=14052 env=1704B
+vault.deposit                      1cab52ae24abf250a29b9b177f86ece376501f39dcf0f1362c37cfec1f19a0d3 fee=8041 env=1180B
+vault.check_in                     4a1b73c865c25beeb85992d76cf40194a3df69cd54d78b249ec27c54f1c11fa2 fee=12566 env=3816B
+vault.spend (XLM)                  eee86e990650fcae271d931e80d2b10bb872abe11c6fa98b2bae23602821938f fee=17746 env=4120B
+vault.spend (USDC)                 7a8e479330878d5945a35bfa108ecb24ea28a045474f5b7095112d63bb15906f fee=17972 env=4164B
+vault.set_period                   45f724ef63543af55e90d3dd790ca8735da20377658bfc530a2fe24cb4d193ec fee=13030 env=3832B
+vault.set_period                   225a7902bbeddf8b0ef4734203ce80da888413916cf96b70d7019a95ae91ab11 fee=13030 env=3832B
+vault.set_heirs (remove all)       230ca981a6d00813e9c31b3c8e52b499f03927b556f8f61b2098aa53dbf72d56 fee=14104 env=3832B
+vault.set_heirs (1 heir, 100%)     5bdf759457084eaa0dc4f5a14abfeb2ec11771de996274d25284c4b6992c01e7 fee=39184402 env=5836B
+vault.open_claim (heir 0)          1601d69d8f152da68e19f8c87a5a77eeec447e13e8d37fb3883d7005225ec128 fee=1665542 env=3828B
+vault.cancel_claim                 aa1aea59c6ac182867c4ec67f4b894727ea7bc1fd1b6a13ee3f6f91fb3c056d9 fee=12818 env=3820B
+vault.open_claim (heir 0)          08079ca2ff600d58d6f511ef52249ad63b0269397a05ede42ea6e922ea093409 fee=1665541 env=3828B
+factory.create (B, 1 heir)         21494b17c38b4e0627627ae2d8c303811666a7adb4af8afa81e4dde662e43f7b fee=84760696 env=16764B
+vault.set_heirs (3 heirs + KEM keys) 9d008bb0c25ff9ccc36ffd0e6018a768d75d966f2878769eb144bfc724e1bbc7 fee=138945417 env=13648B
+vault.set_letter (2048 B)          1d45309b8ce4727e4d7812f337d5b89b6578dfa8f9f3c0f4e543c605cc7e6aec fee=38610309 env=6044B
+letter read back and decrypted with heir 1 ML-KEM key
+vault.set_letter (heir 2, small)   7a27ccb2b733052acf72d001d88f7114ca0f003e2f479add2b7d2a98a474e1b4 fee=22223829 env=5132B
+vault.clear_letter (heir 2)        b56ff361b515df2000197b9f22fee78fa9e101dd2b6b2233ff1b0e375c23e226 fee=14564 env=3988B
+vault.open_claim (heir 1 of 3)     c348759e16ea1b98178fd35fca261327515348d7ef271a9190a00e1887d1eaac fee=1666010 env=3988B
+vault.finish_claim (1 heir takeover) fc58feb9f9871e12f0e6bf78da71e4271b414a1dc93ea40d78170cd8c2e10b93 fee=14222 env=3920B
+vault.spend (heir as owner)        cdf1c6662f7eec2e564837924323f3d4199977620fa6419677dce2333e0636c5 fee=17392 env=3968B
+vault.rotate_owner                 1dc30db556ab3bfaee85eceb517eb7987dd2260d963e0f5e2c46edbaf6a30211 fee=24951 env=8948B
+vault.check_in (rotated key)       a2cec6929d82a678c08f58b6177771c368ba03475024f2e70079287026977295 fee=12213 env=3664B
+vault.finish_claim (3-heir split)  aa103264aac67045e40d6825fbd8dcad0709f65067a81c6bc8bac0641fa2cd00 fee=36933 env=4772B
+vault B before split { xlm: 10000000000n, usdc: 2214399638n } payout balances after [
+  {
+    payout: 'GBQOYIW73TSF735NMOJ3KD6M6NK7TTRH6M2UT4H6E3MKI5TYQ7GWRX4D',
+    xlm: '103332999900',
+    usdc: '738059399'
+  },
+  {
+    payout: 'GAS7XMWWLM4PAXHV4KI5P6PCGZSFBW3HG3Q4POVBUOOZ6VE6U7JKE2JQ',
+    xlm: '103332999900',
+    usdc: '738059399'
+  },
+  {
+    payout: 'GCRL7R3JI7YEJRFEMJQVNYWLQAHCHHKN6TTR7MSEEAKPYFKDS63AWA7L',
+    xlm: '103333999900',
+    usdc: '738280840'
+  }
+]
+closed vault B rejected owner check_in
+SAC transfer into closed vault     7507dabb9d9d3dd3a069dc13004b2f1952790561def8f85ba9c0f1e8afacf17f fee=6311 env=732B
+vault.distribute (late XLM)        4dade91099356f3126a3e2e63c4e08bcf9420724a24ea10f1dfe8fc6746893dd fee=13496 env=740B
+classic payment (Ed25519)          b1e614250ff5f491d0530ffb177b049f84c7906495c6ba6e6233239de69af46f fee=100 env=216B
+SAC transfer (Ed25519 auth)        249838aac8bd250b89609bf8ccc3d695508607d081360a247f076e7505c7fa3b fee=6942 env=668B
+done; vaults CBMU7LZDAU5DSM5NPEHGTG6MLO5HOBTUSIF4XKQYABY55VQ6UY5LZ4FG CAJ3D2333W6L5D3UVQQREYQ6BKJZDLSFDWHKU6G2AAWTA5M2BOSVGYKW
+exit: 0
