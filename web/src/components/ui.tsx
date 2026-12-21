@@ -72,7 +72,7 @@ export function ConnectCard({ why }: { why: string }) {
       </div>
       <p className="muted" style={{ marginTop: 12, fontSize: '0.85rem' }}>A test wallet is a throwaway testnet account filled with free test XLM. Never real money.</p>
       {err && <Note kind="err">{err}</Note>}
-      <details className="quickstart" style={{ marginTop: 16, textAlign: 'left' }}>
+      <details open className="quickstart" style={{ marginTop: 16, textAlign: "left" }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Try the whole lifecycle in ~5 minutes</summary>
         <ol className="muted" style={{ marginTop: 8, paddingLeft: 20, fontSize: '0.9rem', lineHeight: 1.6 }}>
           <li>Tap <b>Use a test wallet</b> — free test XLM appears in seconds.</li>
