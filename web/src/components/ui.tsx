@@ -72,6 +72,17 @@ export function ConnectCard({ why }: { why: string }) {
       </div>
       <p className="muted" style={{ marginTop: 12, fontSize: '0.85rem' }}>A test wallet is a throwaway testnet account filled with free test XLM. Never real money.</p>
       {err && <Note kind="err">{err}</Note>}
+      <details className="quickstart" style={{ marginTop: 16, textAlign: 'left' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Try the whole lifecycle in ~5 minutes</summary>
+        <ol className="muted" style={{ marginTop: 8, paddingLeft: 20, fontSize: '0.9rem', lineHeight: 1.6 }}>
+          <li>Tap <b>Use a test wallet</b> — free test XLM appears in seconds.</li>
+          <li>In <b>Keys</b>, make a quantum-safe key and write down the 24 words.</li>
+          <li>In <b>Vault</b>, move coins in and pick the <b>2-minute demo timer</b> (real vaults run 30 days to 2 years).</li>
+          <li>In <b>Heirs</b>, add an heir with a share; in <b>Letters</b>, seal them a message — then download their heir kit.</li>
+          <li>Wait out the 2 minutes, open the <b>Claim</b> tab, and claim as the heir with the kit. Sealed letter opens, coins pay out.</li>
+        </ol>
+        <p className="muted" style={{ fontSize: '0.85rem' }}>That is the full inheritance flow — creation, check-ins, expiry, heir claim — compressed into minutes instead of months.</p>
+      </details>
     </Empty>
   );
 }
