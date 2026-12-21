@@ -1,4 +1,4 @@
-# Lattice Will — contract interface (v2: several heirs + sealed letters)
+# Lattice Will — contract interface (v3: several heirs + sealed letters + public `refresh()`)
 
 Contract-side source of truth for clients (web app, scripts). Contracts live in
 `/contracts`; a reference JS client lives in `scripts/lib/lattice.mjs`.
@@ -10,18 +10,22 @@ RPC `https://soroban-testnet.stellar.org`.
 
 | What | ID | Deploy tx |
 |---|---|---|
-| Factory (v2) | [`CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3`](https://stellar.expert/explorer/testnet/contract/CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3) | [`52e3a76f…`](https://stellar.expert/explorer/testnet/tx/52e3a76f4953d8c37ad0d5528a673de2a02db709b5dc7cde4004f5f5ca8f19fd) |
-| Vault Wasm hash (v2, deployed per user by the factory) | `f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b` | [`29ea99e9…`](https://stellar.expert/explorer/testnet/tx/29ea99e9e5bc92e87fd780a9017f49f3c5a4b349d40910dd229c89daae1bd0f5) |
-| Example vault A (1 heir, takeover + rotation) | [`CB3O53J6BUJOTC5MR5EQMXZWPKH7NDKPOI7W5CIUNXSD6KDCIKCJVSL5`](https://stellar.expert/explorer/testnet/contract/CB3O53J6BUJOTC5MR5EQMXZWPKH7NDKPOI7W5CIUNXSD6KDCIKCJVSL5) | [`5973acf0…`](https://stellar.expert/explorer/testnet/tx/5973acf0a8b00ed8b09734b83b1a371c94efad31652bc8183090693acb7fd193) |
-| Example vault B (3 heirs, letter, split, closed) | [`CC7RH4Q5CLFJ6POYEGMVQEQMSKZAZ35Z4UJPSHTDBA4CQVQJO45EMUBG`](https://stellar.expert/explorer/testnet/contract/CC7RH4Q5CLFJ6POYEGMVQEQMSKZAZ35Z4UJPSHTDBA4CQVQJO45EMUBG) | [`cd0b26fe…`](https://stellar.expert/explorer/testnet/tx/cd0b26fee8d7210baa3519e3dc230753b8fdc26c891b5dabd65aef4d549a2a0c) |
-| Step 0 ML-DSA probe | [`CC5DNDJTU5PBSGJID2B2Z2OYYQZGA6LUM6Q62RSTRIS4VAMAHOHA6JX6`](https://stellar.expert/explorer/testnet/contract/CC5DNDJTU5PBSGJID2B2Z2OYYQZGA6LUM6Q62RSTRIS4VAMAHOHA6JX6) | [`5c83d993…`](https://stellar.expert/explorer/testnet/tx/5c83d9930fca1a728128408ea1621132c92536a4e1f61233113965de2bc3db9b) |
+| Factory (v3) | [`CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK`](https://stellar.expert/explorer/testnet/contract/CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK) | [`c5409629…`](https://stellar.expert/explorer/testnet/tx/c5409629e113b9c12bdb327e8ece9dc6e1dee34799219b842ba6a3de52d985cd) |
+| Vault Wasm hash (v3, deployed per user by the factory) | `a18fd249d84af9867ac19a0966a46c33f40f00451bff21d0997c1c163b5fcc36` | [`9dab9f1d…`](https://stellar.expert/explorer/testnet/tx/9dab9f1ddb8a6509641b945f13a4674eb2d45e207d8ae469f277425afaecc974) (install) |
+| Example vault A (1 heir, takeover + rotation) | [`CBDX5UA7VVXTQYMM26G3FQ4W4HGVGB6XGQAYOL62PQSKVL2CJZC7PYXW`](https://stellar.expert/explorer/testnet/contract/CBDX5UA7VVXTQYMM26G3FQ4W4HGVGB6XGQAYOL62PQSKVL2CJZC7PYXW) | e2e 2026-12-16 |
+| Example vault B (3 heirs, letter, split, closed) | [`CDTO7LQUWWJO2IEIDJTCBOSDHXUWA7QKMW3OEHWR6HFZZHZVKXUJYYXA`](https://stellar.expert/explorer/testnet/contract/CDTO7LQUWWJO2IEIDJTCBOSDHXUWA7QKMW3OEHWR6HFZZHZVKXUJYYXA) | e2e 2026-12-16 |
+| Step 0 ML-DSA probe | [`CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V`](https://stellar.expert/explorer/testnet/contract/CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V) | 2026-12-16 |
 | Bench probe (ML-DSA-65 vs Ed25519 verify, fee comparison) | [`CBZYPPH6NM6HMQUGZ23E64G332O76HLKCYYA6QE5KVPHTOM3Y4AN6ASC`](https://stellar.expert/explorer/testnet/contract/CBZYPPH6NM6HMQUGZ23E64G332O76HLKCYYA6QE5KVPHTOM3Y4AN6ASC) | [`d799a23c…`](https://stellar.expert/explorer/testnet/tx/d799a23cc761d69f9635a16f7416334e0dc626e323a3929225d8014c87532a8a) |
 | XLM (native SAC) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | — |
 | USDC (Circle testnet SAC, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | — |
 
-Superseded v1 (single heir, do not use for new vaults): factory
+Superseded (do not use for new vaults): **v2** (no public `refresh()`) factory
+`CAC5TQQWYHAF6FVJVTJGHCFIKAYCEHBS7QBGVZZIIVMXJ2RQSAALGYH3`, vault Wasm
+`f2837e6a4ea2dd448954b9fbe6fd78f704b1b17bd4afb2bac31d6d9e7654e06b`; **v1** (single heir) factory
 `CDC2NOCJRTTLJVYWPTSP6K22NKKIEFGCAU56ZGW35Q75OV7F4UXH2BUN`, vault Wasm
 `4a210cb6f013c4ad3e2ea9fd8ae26460a134f372d412bec702db09743657e94f`.
+The v2 measured run is preserved in [`TESTNET_RUN.md`](TESTNET_RUN.md); the v3 run is
+[`e2e-verify-2026-12-19.log`](e2e-verify-2026-12-19.log).
 
 If a contract is redeployed, this table is updated in the same commit. Every function has a
 real testnet tx with its measured fee and size in [`TESTNET_RUN.md`](TESTNET_RUN.md).
