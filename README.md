@@ -1,11 +1,11 @@
 # Lattice Will
 
-**A quantum-safe vault with a will built in, on Stellar (Soroban, testnet).**
+**A quantum-safe vault with a will built in, on Stellar (Soroban) — live on testnet, with a full inheritance already executed on mainnet.**
 
 Live app: **https://lattice-will.vercel.app/** (landing) · **https://lattice-will.vercel.app/app** (the app)
 Demo video: **https://youtu.be/KfRjfs-jYv4** (~3 min, full walkthrough on live testnet)
 
-> Stellar **testnet only**. Not audited. Never use real funds. Built for Stellar Hacks: Full Orbit (DoraHacks).
+> The web app runs on **testnet**. The same contracts are also deployed on **mainnet**, where a complete inheritance cycle was executed in real money as proof (see below). Not audited. Built for Stellar Hacks: Full Orbit (DoraHacks).
 
 Your XLM and USDC move into your own vault contract. From then on only your **ML-DSA-65** key
 (NIST FIPS 204, post-quantum) can spend them, and the contract checks that signature itself.
@@ -53,6 +53,7 @@ Lattice Will is built on Stage 1 and does two things:
 |---|---|
 | Quantum-safe spending | Every owner action carries an ML-DSA-65 signature (1,952 B key, 3,309 B signature) verified on chain with `verify_sig_ml_dsa_65`. |
 | One-tap move | `factory.create` deploys your vault and moves XLM + USDC from your classic account in one transaction. |
+| Close the old account | Optional final step: everything left in the old account — including the network reserve — merges wherever you choose and the account stops existing. Nothing left behind for an attacker to harvest. |
 | Silence timer | 30 days to 2 years (default 180 days; demo vaults allow 2 minutes). Any owner action resets it. |
 | Several heirs | Up to 5, shares in basis points summing to 100%. 1 heir = takeover (heir's key becomes the owner key). 2+ heirs = the vault splits every listed token and closes. |
 | Sealed letters | One per heir, up to 6,144 bytes, encrypted in the browser to the heir's ML-KEM-768 key (ML-KEM-768 + AES-256-GCM). The chain stores only ciphertext. |
@@ -91,6 +92,39 @@ heir  ── open_claim ──(timer runs out)── finish_claim ──▶ take
 | ML-DSA-65 signature verification for every owner/heir action | Signing (via `@noble/post-quantum`) |
 | Sealed letter **ciphertext** (public) | Heir kit files (handed over off chain) |
 | Split payout and takeover logic | Test wallets (Friendbot-funded, testnet only) |
+
+## Deployed contracts (mainnet)
+
+Deployed 2026-12-23 — the same v3 vault/factory code as testnet. One codebase, both networks.
+
+| What | ID | Tx |
+|---|---|---|
+| Vault wasm upload | `b50f1c5184add78c534904d7aea7bc8bc161e3d159af8fa79e92be70c0df6f0e` | [`087ec3ff…`](https://stellar.expert/explorer/public/tx/087ec3ffc15341511b01d1283f7a9eafb7f9578ce9fe11041da37321d7a5eb14) |
+| Factory | [`CDHBJWNW…PNMBU`](https://stellar.expert/explorer/public/contract/CDHBJWNWL3TWRMJQVKXOYHOSYCD5GKTZRHN5LOUG7YPZL52N4LXPNMBU) | install [`15b239fd…`](https://stellar.expert/explorer/public/tx/15b239fd56f22cc5ba37b8be7428f97b1c3651e69c8e4a4507505e297adf5beb) · deploy [`f1fbc258…`](https://stellar.expert/explorer/public/tx/f1fbc2580cba46f24dd656fc1aaa7ebcccec56a1ca2746664d0b5226baa03f77) |
+| Demo vault (live, holds real XLM) | [`CCPIKTQQ…PPT4HU`](https://stellar.expert/explorer/public/contract/CCPIKTQQRD25VMHH22ID4Z62436UPHGTHVWYOAI2ANDL3BHAH4PPT4HU) | created in the run below |
+
+## Mainnet proof: one full inheritance in real money
+
+Executed on mainnet on 2026-12-23, start to finish: a vault is created and funded, the owner
+spends with a post-quantum key, the owner goes silent, the heir claims, and the heir's key
+becomes the owner key. Every step is a real mainnet transaction that anyone can open and verify.
+
+| Step | Fee (stroops) | Tx |
+|---|---:|---|
+| `factory.create` — vault deployed + 1 heir named + 1 XLM moved in | 8,160,238 | [`91229001…`](https://stellar.expert/explorer/public/tx/9122900166e402fc098c07a71e109433a57142696da61337ff1792ae99536fe3) |
+| `check_in` — first ML-DSA-65 owner action, verified on chain | 12,566 | [`f810ebbf…`](https://stellar.expert/explorer/public/tx/f810ebbf784b1c1e98f7f94d9fdb713687944e2eb348f9c48cfcaefdca4a7a52) |
+| `spend` 0.5 XLM — ML-DSA-65 verified | 17,748 | [`3e06836f…`](https://stellar.expert/explorer/public/tx/3e06836f1508910c4b1f0ac58d98259fa8ddead22cee85eef01d22eef15f6ed4) |
+| owner goes silent for the 2-minute demo timer | — | (silence is the input — no tx) |
+| `open_claim` — filed with the heir's ML-DSA-65 key | 166,098 | [`3523dbb0…`](https://stellar.expert/explorer/public/tx/3523dbb0a276e8f73dd353c1bb1411817d94586c531c620b7356cb250a2c75db) |
+| `finish_claim` — takeover: the heir's key becomes the owner key | 14,134 | [`877aedb2…`](https://stellar.expert/explorer/public/tx/877aedb2bc8761cec5d6af24fa59a2e730ad430bf5527b53442900f8ad5ff635) |
+| `check_in` — signed by the heir **as the new owner** | 12,213 | [`081f58eb…`](https://stellar.expert/explorer/public/tx/081f58eb93f132ad9f00f664b2e5b3c1ef018208c5c2b34e87461f324aa77c41) |
+| `spend` 0.3 XLM — the heir spends the inherited funds | 17,393 | [`4af631e4…`](https://stellar.expert/explorer/public/tx/4af631e409ba1f7221b7918ffbf11592d1e5b70a9a27e1de2e75e6a2a0c1f581) |
+
+What this cost in real money: the whole lifecycle above — every ML-DSA verification included —
+cost **about 1 XLM of fees in total (~$0.11)**. The expensive lines are storage rent for writing
+post-quantum keys (the create step), not cryptography: an owner `check_in` is 12,566 stroops,
+about a tenth of a cent. Quantum-safe control of funds on Stellar is not a future premium feature;
+it is already cheaper than a bank wire by four orders of magnitude.
 
 ## Deployed contracts (testnet, v3)
 
@@ -181,8 +215,9 @@ node e2e.mjs CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK CCZAXYMKBM
 
 ## Known limitations
 
-- **Testnet only, not audited.** Contracts, client crypto glue and key handling have had no
-  third-party review.
+- **Not audited.** Contracts, client crypto glue and key handling have had no third-party review.
+  The web app is configured for testnet; the mainnet deployment is script-driven proof of the
+  same contract code, not a production release.
 - **Transactions are still Ed25519-signed.** The fee payer is a normal Stellar account; only vault
   control is post-quantum. Funds left in the classic account stay under Ed25519 until Stage 2.
 - **Keys live in the browser.** Secret keys are passphrase-encrypted in local storage. Losing the
