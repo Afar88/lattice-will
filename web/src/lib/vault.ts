@@ -4,7 +4,7 @@
 import { Buffer } from 'buffer';
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
-  Address, Contract, Keypair, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr, Horizon,
+  Address, Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr, Horizon,
 } from '@stellar/stellar-sdk';
 import { CONTRACTS, NETWORK, STROOPS, USDC_ISSUER } from './config';
 import { signMl, type PqKeypair } from './pq';
@@ -244,6 +244,24 @@ export async function createVault(payer: Payer, owner: PqKeypair, heirs: HeirIn[
     sv.addr(payer.address), sv.bytes(owner.publicKey), sv.heirs(heirs), sv.u64(period), sv.bool(demo), sv.bytes(sig), sv.assets(assets),
   ]);
   return { ...r, vault };
+}
+
+/**
+ * Close the payer's classic account for good (accountMerge): every remaining XLM,
+ * including the minimum reserve, goes to `destination` and the account stops existing.
+ * Irreversible. Fails if the account still has trustlines, offers or signers beyond the master key.
+ */
+export async function closeAccount(payer: Payer, destination: string) {
+  Keypair.fromPublicKey(destination); // throws unless destination is a valid G… address
+  const acct = await horizon.loadAccount(payer.address);
+  const extras = acct.balances.filter((b) => b.asset_type !== 'native');
+  if (extras.length) throw new Error('This account still holds other assets or trustlines. Remove those first — Stellar only closes empty accounts.');
+  const tx = new TransactionBuilder(acct, { fee: '10000', networkPassphrase: NETWORK.passphrase })
+    .addOperation(Operation.accountMerge({ destination })).setTimeout(120).build();
+  const signedXdr = await payer.sign(tx.toXDR());
+  const finalTx = TransactionBuilder.fromXDR(signedXdr, NETWORK.passphrase);
+  const res = await horizon.submitTransaction(finalTx as Parameters<typeof horizon.submitTransaction>[0]);
+  return { hash: res.hash, ledger: 0, feeCharged: 0, envelopeBytes: 0 };
 }
 
 export const moveFunds = (payer: Payer, assets: [string, bigint][]) =>

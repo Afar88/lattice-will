@@ -3,7 +3,7 @@ import { PERIODS, periodLabel, useAction, useVaultView, vaultStatus } from '../l
 import { useSession } from '../lib/useSession';
 import { CONTRACTS, TIMER, XLM_KEEP } from '../lib/config';
 import {
-  cancelClaim, checkIn, classicBalances, createVault, fmtDuration, fromStroops, moveFunds, rotateOwner, secondsLeft,
+  cancelClaim, checkIn, classicBalances, closeAccount, createVault, fmtDuration, fromStroops, moveFunds, rotateOwner, secondsLeft,
   setPeriod, spend, toStroops, type VaultState,
 } from '../lib/vault';
 import { encryptKey, keypairFromWords, loadKeys, newRecoveryWords, saveKey } from '../lib/pq';
@@ -140,6 +140,7 @@ export default function Vault({ go }: { go: (t: string) => void }) {
   const { busy, err, done, act } = useAction();
   const [to, setTo] = useState(''), [amt, setAmt] = useState(''), [token, setToken] = useState(CONTRACTS.xlm);
   const [topX, setTopX] = useState('');
+  const [closeTo, setCloseTo] = useState('');
   const [per, setPer] = useState(TIMER.def);
   const owner = unlocked.owner;
   const run = (what: string, f: () => Promise<import('../lib/vault').TxResult>) => act(what, f).then(load);
@@ -203,6 +204,15 @@ export default function Vault({ go }: { go: (t: string) => void }) {
                 </select>
                 <div style={{ height: 10 }} />
                 <Btn kind="ghost" className="btn-block" busy={busy === 'Timer updated'} disabled={!!busy} onClick={() => run('Timer updated', () => setPeriod(payer, vault, owner, per))}>Save timer</Btn>
+              </div>
+            </details>
+            <details className="more">
+              <summary>Close the old account</summary>
+              <div>
+                <p className="muted">Everything moved into your vault? Then the old Stellar account can be closed completely: every remaining XLM — including the network's minimum reserve — goes where you choose and the account stops existing. Nothing is left behind, so there is nothing a quantum attacker can ever touch.</p>
+                <p className="muted"><strong>This cannot be undone.</strong> Only do it when you are done with the old account. Your vault does not depend on it — any wallet can pay the small fees afterwards; your quantum-safe key is what matters.</p>
+                <Field label="Send the remaining XLM to"><input className="input mono" placeholder="G… — a new wallet, a friend, an exchange" value={closeTo} onChange={(e) => setCloseTo(e.target.value.trim())} /></Field>
+                <Btn kind="ghost" className="btn-block" busy={busy === 'Account closed'} disabled={!!busy || !closeTo} onClick={() => { if (!confirm('Close this account forever? Every remaining XLM goes to the address you entered. There is no way back.')) return; run('Account closed', () => closeAccount(payer, closeTo)); }}>Close account forever</Btn>
               </div>
             </details>
             <details className="more">
