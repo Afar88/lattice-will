@@ -45,6 +45,17 @@ Judges can also run the app's own end-to-end suite against testnet in about 4 mi
 
 The build only exists because of two things Stellar shipped and nobody else has: **CAP-87** (ML-DSA-65 verification inside Soroban, FIPS 204) and **smart-account programmability** — the two tracks of the 2026 mixtape this project connects directly. The quantum-preparedness gap is a Stellar-specific window, and Lattice Will is built precisely into it: when Stage 2 arrives, the will layer — heir claims, silence timers, sealed letters — remains the part Stellar's plan doesn't answer at all.
 
+
+## Design choices, defended
+
+Three deliberate decisions, because judges comparing PQ projects will ask:
+
+**Why ML-DSA-65 and not 87?** ML-DSA-65 is NIST's primary recommended parameter set (security category 3) for general use — the same margin the ecosystem treats as the baseline for long-term protection. An ML-DSA-65 signature is already 3,309 bytes inside every owner transaction; moving to category 5 (87) inflates keys and signatures further and raises fees for every user action, for a threat-model gain that is marginal against the actual attack window. This is a cost-versus-margin engineering decision, documented — not a capability gap: CAP-87 supports all three parameter sets natively, and the vault's key type is a contract parameter, not a hardcoded constant of the design.
+
+**Why doesn't funding the vault close your old Stellar account?** Because Lattice Will is not an account-migration tool, and closing accounts is the wrong primitive for living users. Migration tools answer "move my whole identity in one shot" — a one-time event with irreversible consequences (closing destroys the account's history, trustlines and any in-flight relationships). Lattice Will answers a different question: "keep my savings quantum-safe while I'm alive, and guarantee succession when I'm not." You fund the vault like you'd fund a savings account — the checking account stays open because you're still using it. The products look adjacent but solve different problems; only one of them has heirs.
+
+**Why is inheritance the product and not a feature?** Because every other PQ project on Stellar — wallets, migration safes, escrow — answers "how do I control my money post-quantum." Control was never the hard human problem: keys get lost, owners die, families get locked out of six figures because a seed phrase died with its owner. The silence timer, multi-heir split claims, challenge window and sealed letters are the machinery no one else built — and they're the part that remains necessary even after Stellar's own Stage 2 upgrades arrive. When accounts go quantum-safe at the protocol level, migration tools become obsolete. Wills don't.
+
 ## Honest limitations
 
 Testnet only, not audited. Transaction fee payment is still Ed25519 — only vault control is post-quantum, which is inherent until Stage 2, not a shortcut. Keys live in the browser. All documented in the README.
