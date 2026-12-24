@@ -25,6 +25,12 @@ computer could forge those signatures — and attackers can already copy public 
 data today and simply wait for that day ("harvest now, steal later"). Funds that are meant to sit
 for years — savings, inheritance, treasury — are exactly the ones exposed longest.
 
+And the pile keeps growing: tokenized real-world assets on Stellar went from under $1B to more
+than $5B in 2026, and monthly payment volume reached $18.5B. Stellar's stated goal for 2027 is
+putting those assets to work. But every one of those assets outlives its owner — and today there
+is no on-chain answer for what happens to them when the holder goes silent. Inheritance is the
+missing piece of putting assets to work.
+
 That is why we built Lattice Will: put the funds behind a post-quantum key **now**, in a way that
 also answers the harder question — who gets them if you go silent.
 
@@ -47,6 +53,12 @@ Lattice Will is built on Stage 1 and does two things:
    letters, all enforced by the contract and signed with post-quantum keys. That part stays
    useful after Stage 2.
 
+This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-quantum
+signatures on Stellar mainnet — the primitive is proven, and the institutions are coming.
+Lattice Will is what the primitive is *for*: not another signature demo, but the first
+application where post-quantum keys enforce something real — a complete inheritance,
+executed end-to-end in real money (proof below).
+
 ## What it does
 
 | Feature | How |
@@ -57,6 +69,7 @@ Lattice Will is built on Stage 1 and does two things:
 | Silence timer | 30 days to 2 years (default 180 days; demo vaults allow 2 minutes). Any owner action resets it. |
 | Several heirs | Up to 5, shares in basis points summing to 100%. 1 heir = takeover (heir's key becomes the owner key). 2+ heirs = the vault splits every listed token and closes. |
 | Sealed letters | One per heir, up to 6,144 bytes, encrypted in the browser to the heir's ML-KEM-768 key (ML-KEM-768 + AES-256-GCM). The chain stores only ciphertext. |
+| Any Stellar asset | Vaults hold any listed token, not just XLM — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. |
 | Owner can always stop a claim | Any owner action cancels an open claim. |
 | Key rotation | `rotate_owner`, signed by the old **and** the new ML-DSA key. |
 | 24-word recovery | The owner's ML-DSA-65 key is derived from 256 bits of BIP-39 entropy: `seed = SHA-256("lattice-will/v1/mldsa" ‖ entropy)`. (Not the BIP-39 PBKDF2 seed.) |
