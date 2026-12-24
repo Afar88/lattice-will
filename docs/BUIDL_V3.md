@@ -1,4 +1,4 @@
-# Lattice Will — DoraHacks buidl writeup v2 (retrofit per winning playbook)
+# Lattice Will — DoraHacks buidl writeup v3 (live on dorahacks.io/buidl/55150)
 
 **Live app:** [https://lattice-will.vercel.app/app](https://lattice-will.vercel.app/app)
 **Demo video:** [https://youtu.be/cPcJXEfe32o](https://youtu.be/cPcJXEfe32o)
@@ -18,6 +18,10 @@ Every Stellar balance is guarded by a single Ed25519 signature that a large enou
 
 This matters most for exactly the money Stellar is attracting: over **$5 billion in tokenized funds and treasuries** — assets explicitly meant to sit for years — with monthly payment volume up 10x in 2026 to $18.5 billion. Long-term balances are exposed longest.
 
+Stellar's stated goal for 2027 is putting those assets to work — but every one of those assets outlives its owner. **Inheritance is the missing piece of putting assets to work.**
+
+This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-quantum signatures on Stellar mainnet — the primitive is proven, and the institutions are coming. Lattice Will is what the primitive is *for*: not another signature demo, but the first application where post-quantum keys enforce something real — a complete inheritance, executed end-to-end in real money (proof below).
+
 ## What you get as a user
 
 - **Savings no quantum computer can crack.** One tap deploys your own vault contract and moves your XLM + USDC in. From then on, only your post-quantum key (ML-DSA-65, the NIST standard) can spend — verified on chain through Stellar's own CAP-87 precompile, live since Protocol 30.
@@ -25,6 +29,7 @@ This matters most for exactly the money Stellar is attracting: over **$5 billion
 - **Sealed letters to your heirs.** A private note per heir, encrypted in your browser to the heir's post-quantum key (ML-KEM-768). The chain stores only ciphertext. Even a total chain spectator — or a quantum attacker — reads nothing.
 - **You can never lose the key.** The owner key is derived from a 24-word recovery phrase and restores on any device. Keys never leave your browser.
 - **Nothing left behind.** When everything sits inside the vault, the old account itself can be closed from the app: every remaining XLM — including the network reserve — goes wherever you choose, and the account stops existing. Nothing for an attacker to harvest, ever.
+- **Any asset you own, not just XLM.** Vaults are asset-agnostic — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. Not a claim: we issued a fresh token on testnet, locked it in a vault together with XLM and USDC, and [watched all three split exactly across two heirs in one claim](https://stellar.expert/explorer/testnet/tx/f508fb53a84da7c7130d543d46d4c1c2efdcab882279432953bb7211323e6652).
 
 ## Proof, not promises — mainnet first
 
