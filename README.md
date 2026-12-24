@@ -18,6 +18,16 @@ restored from **24 recovery words**.
 | ![Vault dashboard: 200 XLM protected, silence timer counting down](docs/images/vault-dashboard.png) | ![Two heirs with quantum-safe key kits, saved on chain](docs/images/heirs.png) |
 | ![A sealed letter being written to an heir](docs/images/letter-write.png) | ![After the claim: the vault is shared out and only the heir's key opens the letter](docs/images/letter-opened.png) |
 
+
+## For judges: the four criteria, mapped to evidence
+
+| Criterion | Where the evidence is |
+|---|---|
+| **Working product (30)** | A complete inheritance executed on **mainnet** in real money — 8 transactions, each linked in the table below. Live testnet app at [lattice-will.vercel.app/app](https://lattice-will.vercel.app/app) — the fastest check: open it, tap **Use a test wallet**, pick the 2-minute demo timer, and run the whole lifecycle in about five minutes. Clone-and-run commands in "How to run". |
+| **Innovation (25)** | First inheritance application enforced end-to-end by post-quantum keys on Stellar: ML-DSA-65 verified in-contract for every owner/heir action, ML-KEM-768 sealed letters, and a close-the-old-account step that leaves nothing harvestable behind. MoneyGram and Utila demoed PQ *signatures* this month; this is what the primitive is *for*. |
+| **Market fit (25)** | Stellar's tokenized RWAs went $1B → $5B+ in 2026 and its 2027 goal is putting assets to work — but every asset outlives its owner, and there is no other on-chain inheritance answer. Users: long-term holders, treasuries, and families whose savings sit in the exact long-horizon balances most exposed to harvest-now-steal-later. |
+| **Code quality (20)** | Rust/Soroban contract tests + pinned digest vectors reproduced by the JS client (`npm run check:digests`); honest limitations section below — including the paths we did *not* test. Same v3 contract code on testnet and mainnet. |
+
 ## The problem
 
 Every Stellar account today is guarded by one thing: an Ed25519 signature. A large enough quantum
@@ -69,7 +79,7 @@ executed end-to-end in real money (proof below).
 | Silence timer | 30 days to 2 years (default 180 days; demo vaults allow 2 minutes). Any owner action resets it. |
 | Several heirs | Up to 5, shares in basis points summing to 100%. 1 heir = takeover (heir's key becomes the owner key). 2+ heirs = the vault splits every listed token and closes. |
 | Sealed letters | One per heir, up to 6,144 bytes, encrypted in the browser to the heir's ML-KEM-768 key (ML-KEM-768 + AES-256-GCM). The chain stores only ciphertext. |
-| Any Stellar asset | Vaults hold any listed token, not just XLM — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. |
+| Any Stellar asset | Vaults hold any token, not just XLM — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. Verified with a freshly issued testnet asset: a vault holding XLM + USDC + a custom token [split all three exactly across two heirs in one claim](https://stellar.expert/explorer/testnet/tx/f508fb53a84da7c7130d543d46d4c1c2efdcab882279432953bb7211323e6652). |
 | Owner can always stop a claim | Any owner action cancels an open claim. |
 | Key rotation | `rotate_owner`, signed by the old **and** the new ML-DSA key. |
 | 24-word recovery | The owner's ML-DSA-65 key is derived from 256 bits of BIP-39 entropy: `seed = SHA-256("lattice-will/v1/mldsa" ‖ entropy)`. (Not the BIP-39 PBKDF2 seed.) |
@@ -192,7 +202,15 @@ and the web client reproduces all three pinned digest vectors from the contract 
 
 ## How to run
 
-### Web app (`/web`)
+### Fastest path — the hosted demo (no install, ~5 minutes)
+
+Open **[lattice-will.vercel.app/app](https://lattice-will.vercel.app/app)**, tap **Use a test
+wallet** (Friendbot-funded, saved only in your browser), make a key and write down the 24 words,
+choose the **2-minute demo timer**, one-tap move, add heirs, seal a letter — then open the
+**Claim** tab with a heir kit and watch the inheritance execute. Alternatively install
+[Freighter](https://www.freighter.app/) set to **Testnet**.
+
+### Clone and run — web app (`/web`)
 
 ```sh
 cd web
@@ -202,11 +220,6 @@ npm run build && npm run lint
 npm run check:digests   # pinned digest vectors from docs/INTERFACE.md
 npm run e2e             # full testnet run with fresh TEST WALLETS (~4 min, waits out a 2-min demo timer)
 ```
-
-In the app: install [Freighter](https://www.freighter.app/) set to **Testnet**, or tap
-**Use a test wallet** (Friendbot-funded, saved only in this browser). Then make a key (write down
-the 24 words), choose the 2-minute demo timer, one-tap move, add heirs, seal a letter, and use the
-**Claim** tab with a heir kit.
 
 ### Contracts
 
