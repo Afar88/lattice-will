@@ -8,7 +8,7 @@
 
 **Q1 2027.**
 
-That's when everyday Stellar accounts get post-quantum signers — Stage 2 of Stellar's own Quantum Preparedness Plan. Until then, for more than a year, **a contract vault is the only way to hold quantum-safe value on Stellar.**
+That's when everyday Stellar accounts get post-quantum signers — Stage 2 of Stellar's own Quantum Preparedness Plan. Until then, **a contract account, like this vault, is how you hold quantum-safe value on Stellar.**
 
 Lattice Will is that vault — live today, verified on testnet — and it answers the question even Stage 2 leaves open: **who inherits your money if you go silent?**
 
@@ -24,17 +24,17 @@ This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-q
 
 ## What you get as a user
 
-- **Savings no quantum computer can crack.** One tap deploys your own vault contract and moves your XLM + USDC in. From then on, only your post-quantum key (ML-DSA-65, the NIST standard) can spend — verified on chain through Stellar's own CAP-87 precompile, live since Protocol 30.
+- **Savings behind a post-quantum key.** One tap deploys your own vault contract and moves your XLM + USDC in. From then on, only your post-quantum key (ML-DSA-65, the NIST standard) can spend — verified on chain through Stellar's own CAP-87 precompile, live since Protocol 30.
 - **A real will, enforced by code.** Up to 5 heirs with shares. If you go silent — 30 days to 2 years, your choice — your heirs open a claim, the vault pays out their shares, and closes. No lawyers, no court, no executor. And you always win: any action from you cancels a claim and restarts the timer.
 - **Sealed letters to your heirs.** A private note per heir, encrypted in your browser to the heir's post-quantum key (ML-KEM-768). The chain stores only ciphertext. Even a total chain spectator — or a quantum attacker — reads nothing.
-- **You can never lose the key.** The owner key is derived from a 24-word recovery phrase and restores on any device. Keys never leave your browser.
+- **Your key comes back from 24 words.** The owner key is derived from a 24-word recovery phrase and restores on any device. Keys never leave your browser.
 - **Nothing left behind (optional).** If you want, once everything sits inside the vault, the old account itself can be closed from the app: every remaining XLM — including the network reserve — goes wherever you choose, and the account stops existing. Nothing for an attacker to harvest, ever.
 - **Any asset you own, not just XLM.** Vaults are asset-agnostic — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. Not a claim: we issued a fresh token on testnet, locked it in a vault together with XLM and USDC, and [watched all three split exactly across two heirs in one claim](https://stellar.expert/explorer/testnet/tx/f508fb53a84da7c7130d543d46d4c1c2efdcab882279432953bb7211323e6652).
 
 ## Proof, not promises — mainnet first
 
 **On December 23 we ran a complete inheritance on Stellar mainnet, in real money.** Not a testnet
-rehearsal — a vault created and funded, a quantum-safe spend, silence, a heir claim, and a takeover
+rehearsal — a vault created and funded, a quantum-safe spend, silence, an heir claim, and a takeover
 where the heir's post-quantum key literally became the owner key. Every step is a real mainnet
 transaction anyone can open:
 
