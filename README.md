@@ -24,8 +24,8 @@ restored from **24 recovery words**.
 | Criterion | Where the evidence is |
 |---|---|
 | **Working product (30)** | A complete inheritance executed on **mainnet** in real money — 8 transactions, each linked in the table below. Live testnet app at [lattice-will.vercel.app/app](https://lattice-will.vercel.app/app) — the fastest check: open it, tap **Use a test wallet**, pick the 2-minute demo timer, and run the whole lifecycle in about five minutes. Clone-and-run commands in "How to run". |
-| **Innovation (25)** | First inheritance application enforced end-to-end by post-quantum keys on Stellar: ML-DSA-65 verified in-contract for every owner/heir action, ML-KEM-768 sealed letters, and a close-the-old-account step that leaves nothing harvestable behind. MoneyGram and Utila demoed PQ *signatures* this month; this is what the primitive is *for*. |
-| **Market fit (25)** | Stellar's tokenized RWAs went $1B → $5B+ in 2026 and its 2027 goal is putting assets to work — but every asset outlives its owner, and there is no other on-chain inheritance answer. Users: long-term holders, treasuries, and families whose savings sit in the exact long-horizon balances most exposed to harvest-now-steal-later. |
+| **Innovation (25)** | Inheritance enforced end-to-end by post-quantum keys: ML-DSA-65 verified in-contract for every owner/heir action, ML-KEM-768 sealed letters, and an optional close-the-old-account step that leaves nothing harvestable behind. Will contracts already exist on Stellar (for example SoroWill, InheritVault, Failsafe); they use Ed25519 keys, and we found none using ML-DSA (web search). MoneyGram and Utila demoed PQ *signatures* this month; this is what the primitive is *for*. |
+| **Market fit (25)** | Stellar's tokenized RWAs went $1B → $5B+ in 2026 and its 2027 goal is putting assets to work — but every asset outlives its owner, and existing on-chain wills still rely on the same Ed25519 keys that a quantum computer could forge. Users: long-term holders, treasuries, and families whose savings sit in the exact long-horizon balances most exposed to harvest-now-steal-later. |
 | **Code quality (20)** | Rust/Soroban contract tests + pinned digest vectors reproduced by the JS client (`npm run check:digests`); honest limitations section below — including the paths we did *not* test. Same v3 contract code on testnet and mainnet. |
 
 ## The problem
@@ -65,7 +65,7 @@ Lattice Will is built on Stage 1 and does two things:
 
 This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-quantum
 signatures on Stellar mainnet — the primitive is proven, and the institutions are coming.
-Lattice Will is what the primitive is *for*: not another signature demo, but the first
+Lattice Will is what the primitive is *for*: not another signature demo, but an
 application where post-quantum keys enforce something real — a complete inheritance,
 executed end-to-end in real money (proof below).
 

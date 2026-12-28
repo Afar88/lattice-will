@@ -20,7 +20,7 @@ This matters most for exactly the money Stellar is attracting: over **$5 billion
 
 Stellar's stated goal for 2027 is putting those assets to work — but every one of those assets outlives its owner. **Inheritance is the missing piece of putting assets to work.**
 
-This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-quantum signatures on Stellar mainnet — the primitive is proven, and the institutions are coming. Lattice Will is what the primitive is *for*: not another signature demo, but the first application where post-quantum keys enforce something real — a complete inheritance, executed end-to-end in real money (proof below).
+This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-quantum signatures on Stellar mainnet — the primitive is proven, and the institutions are coming. Lattice Will is what the primitive is *for*: not another signature demo, but an application where post-quantum keys enforce something real — a complete inheritance, executed end-to-end in real money (proof below).
 
 ## What you get as a user
 
@@ -28,7 +28,7 @@ This month MoneyGram + Crossmint (Dec 17) and Utila (Dec 24) demonstrated post-q
 - **A real will, enforced by code.** Up to 5 heirs with shares. If you go silent — 30 days to 2 years, your choice — your heirs open a claim, the vault pays out their shares, and closes. No lawyers, no court, no executor. And you always win: any action from you cancels a claim and restarts the timer.
 - **Sealed letters to your heirs.** A private note per heir, encrypted in your browser to the heir's post-quantum key (ML-KEM-768). The chain stores only ciphertext. Even a total chain spectator — or a quantum attacker — reads nothing.
 - **You can never lose the key.** The owner key is derived from a 24-word recovery phrase and restores on any device. Keys never leave your browser.
-- **Nothing left behind.** When everything sits inside the vault, the old account itself can be closed from the app: every remaining XLM — including the network reserve — goes wherever you choose, and the account stops existing. Nothing for an attacker to harvest, ever.
+- **Nothing left behind (optional).** If you want, once everything sits inside the vault, the old account itself can be closed from the app: every remaining XLM — including the network reserve — goes wherever you choose, and the account stops existing. Nothing for an attacker to harvest, ever.
 - **Any asset you own, not just XLM.** Vaults are asset-agnostic — including yield-bearing stablecoins like YLDS, so an inheritance can keep earning while it waits. Not a claim: we issued a fresh token on testnet, locked it in a vault together with XLM and USDC, and [watched all three split exactly across two heirs in one claim](https://stellar.expert/explorer/testnet/tx/f508fb53a84da7c7130d543d46d4c1c2efdcab882279432953bb7211323e6652).
 
 ## Proof, not promises — mainnet first
@@ -74,7 +74,7 @@ Judges can also run the app's own end-to-end suite against testnet in about 4 mi
 
 ## Why this is native Stellar, not a port
 
-The build only exists because of two things Stellar shipped and nobody else has: **CAP-87** (ML-DSA-65 verification inside Soroban, FIPS 204) and **smart-account programmability** — the two tracks of the 2026 mixtape this project connects directly. The quantum-preparedness gap is a Stellar-specific window, and Lattice Will is built precisely into it: when Stage 2 arrives, the will layer — heir claims, silence timers, sealed letters — remains the part Stellar's plan doesn't answer at all.
+The build rests on two things Stellar ships natively: **CAP-87** (ML-DSA-65 verification inside Soroban, FIPS 204) and **smart-account programmability** — the two tracks of the 2026 mixtape this project connects directly. The quantum-preparedness gap is a Stellar-specific window, and Lattice Will is built precisely into it: when Stage 2 arrives, the will layer — heir claims, silence timers, sealed letters — remains the part Stellar's plan doesn't answer at all.
 
 
 ## Design choices, defended
@@ -83,13 +83,13 @@ Three deliberate decisions, because judges comparing PQ projects will ask:
 
 **Why ML-DSA-65 and not 87?** ML-DSA-65 is NIST's primary recommended parameter set (security category 3) for general use — the same margin the ecosystem treats as the baseline for long-term protection. An ML-DSA-65 signature is already 3,309 bytes inside every owner transaction; moving to category 5 (87) inflates keys and signatures further and raises fees for every user action, for a threat-model gain that is marginal against the actual attack window. This is a cost-versus-margin engineering decision, documented — not a capability gap: CAP-87 supports all three parameter sets natively, and the vault's key type is a contract parameter, not a hardcoded constant of the design.
 
-**Why doesn't funding the vault close your old Stellar account?** Because Lattice Will is not an account-migration tool, and closing accounts is the wrong primitive for living users. Migration tools answer "move my whole identity in one shot" — a one-time event with irreversible consequences (closing destroys the account's history, trustlines and any in-flight relationships). Lattice Will answers a different question: "keep my savings quantum-safe while I'm alive, and guarantee succession when I'm not." You fund the vault like you'd fund a savings account — the checking account stays open because you're still using it. The products look adjacent but solve different problems; only one of them has heirs.
+**Why doesn't funding the vault close your old Stellar account automatically?** Closing is optional: once everything is in the vault you can close the old account from the app, but it never happens by default. Lattice Will is not an account-migration tool, and forced closing is the wrong primitive for living users. Migration tools answer "move my whole identity in one shot" — a one-time event with irreversible consequences (closing destroys the account's history, trustlines and any in-flight relationships). Lattice Will answers a different question: "keep my savings quantum-safe while I'm alive, and guarantee succession when I'm not." You fund the vault like you'd fund a savings account — the checking account stays open while you still use it, and you close it only if you choose to. The products look adjacent but solve different problems; only one of them has heirs.
 
-**Why is inheritance the product and not a feature?** Because every other PQ project on Stellar — wallets, migration safes, escrow — answers "how do I control my money post-quantum." Control was never the hard human problem: keys get lost, owners die, families get locked out of six figures because a seed phrase died with its owner. The silence timer, multi-heir split claims, challenge window and sealed letters are the machinery no one else built — and they're the part that remains necessary even after Stellar's own Stage 2 upgrades arrive. When accounts go quantum-safe at the protocol level, migration tools become obsolete. Wills don't.
+**Why is inheritance the product and not a feature?** Because the PQ projects we found on Stellar — wallets, migration safes, escrow — answer "how do I control my money post-quantum." Control was never the hard human problem: keys get lost, owners die, families get locked out of six figures because a seed phrase died with its owner. The silence timer, multi-heir split claims, challenge window and sealed letters are the machinery Stellar wills already use with Ed25519 keys; Lattice Will puts them behind post-quantum keys — and they're the part that remains necessary even after Stellar's own Stage 2 upgrades arrive. When accounts go quantum-safe at the protocol level, migration tools become obsolete. Wills don't.
 
 ## Honest limitations
 
-Testnet only, not audited. Transaction fee payment is still Ed25519 — only vault control is post-quantum, which is inherent until Stage 2, not a shortcut. Keys live in the browser. All documented in the README.
+The live app runs on testnet; one full inheritance ran on mainnet as proof (above). Not audited. Transaction fee payment is still Ed25519 — only vault control is post-quantum, which is inherent until Stage 2, not a shortcut. Keys live in the browser. All documented in the README.
 
 ## How to run
 
