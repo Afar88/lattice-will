@@ -7,6 +7,13 @@ Demo video: **https://youtu.be/cPcJXEfe32o** (~3.5 min — mainnet inheritance p
 
 > The web app runs on **testnet**. The same contracts are also deployed on **mainnet**, where a complete inheritance cycle was executed in real money as proof (see below). Not audited. Built for Stellar Hacks: Full Orbit (DoraHacks).
 
+## 90-second judge tour
+
+1. **The proof (30 s):** open the mainnet [`finish_claim` tx](https://stellar.expert/explorer/public/tx/877aedb2bc8761cec5d6af24fa59a2e730ad430bf5527b53442900f8ad5ff635), where the heir's ML-DSA-65 key becomes the owner key. Then open the [heir's first spend](https://stellar.expert/explorer/public/tx/4af631e409ba1f7221b7918ffbf11592d1e5b70a9a27e1de2e75e6a2a0c1f581) of the inherited XLM. Every step is in [Mainnet proof](#mainnet-proof-one-full-inheritance-in-real-money).
+2. **The vault (15 s):** the [demo vault on mainnet](https://stellar.expert/explorer/public/contract/CCPIKTQQRD25VMHH22ID4Z62436UPHGTHVWYOAI2ANDL3BHAH4PPT4HU), created by the [factory](https://stellar.expert/explorer/public/contract/CDHBJWNWL3TWRMJQVKXOYHOSYCD5GKTZRHN5LOUG7YPZL52N4LXPNMBU).
+3. **The product (30 s):** open [the app](https://lattice-will.vercel.app/app), tap **Use a test wallet**, and look at the vault, heirs and sealed-letter screens. The full run with the 2-minute timer takes about five minutes.
+4. **The honesty check (15 s):** read [Known limitations](#known-limitations): what is not audited and which paths we did not test.
+
 Your XLM and USDC move into your own vault contract. From then on only your **ML-DSA-65** key
 (NIST FIPS 204, post-quantum) can spend them, and the contract checks that signature itself.
 You name up to **5 heirs**, each with a share and an optional **sealed letter** (ML-KEM-768).
