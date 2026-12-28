@@ -207,7 +207,7 @@ and the web client reproduces all three pinned digest vectors from the contract 
 Open **[lattice-will.vercel.app/app](https://lattice-will.vercel.app/app)**, tap **Use a test
 wallet** (Friendbot-funded, saved only in your browser), make a key and write down the 24 words,
 choose the **2-minute demo timer**, one-tap move, add heirs, seal a letter — then open the
-**Claim** tab with a heir kit and watch the inheritance execute. Alternatively install
+**Claim** tab with an heir kit and watch the inheritance execute. Alternatively install
 [Freighter](https://www.freighter.app/) set to **Testnet**.
 
 ### Clone and run — web app (`/web`)
