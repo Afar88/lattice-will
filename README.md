@@ -1,6 +1,10 @@
-# Lattice Will
+<p align="center">
+  <img src="web/public/logo-256.png" width="128" height="128" alt="Lattice Will" />
+</p>
 
-**A quantum-safe vault with a will built in, on Stellar (Soroban) — live on testnet, with a full inheritance already executed on mainnet.**
+<h1 align="center">Lattice Will</h1>
+
+<p align="center"><strong>A quantum-safe vault with a will built in, on Stellar (Soroban) — live on testnet, with a full inheritance already executed on mainnet.</strong></p>
 
 Live app: **https://lattice-will.vercel.app/** (landing) · **https://lattice-will.vercel.app/app** (the app)
 Demo video: **https://youtu.be/cPcJXEfe32o** (~3.5 min — mainnet inheritance proof + full walkthrough)
