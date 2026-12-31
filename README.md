@@ -4,12 +4,12 @@
 
 <h1 align="center">Lattice Will</h1>
 
-<p align="center"><strong>A quantum-safe vault with a will built in, on Stellar (Soroban) — live on testnet, with a full inheritance already executed on mainnet.</strong></p>
+<p align="center"><strong>A quantum-safe vault with a will built in, on Stellar (Soroban) — deployed on mainnet, where a full inheritance was executed in real money, with the live demo app on testnet.</strong></p>
 
 Live app: **https://lattice-will.vercel.app/** (landing) · **https://lattice-will.vercel.app/app** (the app)
 Demo video: **https://youtu.be/cPcJXEfe32o** (~3.5 min — mainnet inheritance proof + full walkthrough)
 
-> The web app runs on **testnet**. The same contracts are also deployed on **mainnet**, where a complete inheritance cycle was executed in real money as proof (see below). Not audited. Built for Stellar Hacks: Full Orbit (DoraHacks).
+> The contracts are deployed on **mainnet**, where a complete inheritance cycle was executed in real money as proof (see below). The web app demo runs on **testnet** so anyone can click through the full lifecycle in minutes without touching real funds. Not audited. Built for Stellar Hacks: Full Orbit (DoraHacks).
 
 ## 90-second judge tour
 
