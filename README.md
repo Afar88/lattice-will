@@ -243,9 +243,11 @@ tx hashes in "Deployed contracts (testnet, v3)" above. v3 adds a public `refresh
 entry point so abandoned vaults stay readable past Soroban's ~180-day entry TTL.
 
 ```sh
+cargo install --locked stellar-cli         # skip if you already have the stellar CLI
 rustup target add wasm32v1-none
-stellar contract build                     # Wasm into target/wasm32v1-none/release
-cargo test                                 # contract tests
+stellar contract build                     # Wasm into target/wasm32v1-none/release — REQUIRED FIRST:
+                                           # the factory tests embed the compiled vault wasm
+cargo test                                 # contract tests (fails before the build step above)
 cd scripts && npm ci && node vectors.mjs   # JS client digest vectors pinned by the tests
 node e2e.mjs CCIIRDLZBPU37XQWRHJZ4CLK24AJMXHSXK54FUUAIY6UEMQWPFZNEQCK CCZAXYMKBMBCHCOHE7UZHYDHEMS7NYPFN4UCZIGI27RKIFLWANPTUH7V   # full testnet run with fresh TEST WALLETS
 ```
